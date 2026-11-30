@@ -1,0 +1,49 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #060a1b;
+  color: #f4f0e8;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  margin: 0;
+}
+
+.landing {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 3rem 1.5rem;
+  background:
+    radial-gradient(ellipse at 50% 35%, #172340 0%, transparent 58%),
+    linear-gradient(165deg, #0b1229 0%, #060a1b 75%);
+}
+
+.landing__content {
+  position: relative;
+  text-align: center;
+}
+
+.landing h1 {
+  margin: 0;
+  font-family: Baskerville, 'Palatino Linotype', Georgia, serif;
+  font-size: clamp(2.9rem, 7.4vw, 7rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+
+.landing p {
+  margin: 1.5rem 0 0;
+  color: #c0c8de;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  letter-spacing: 0.13em;
+}
