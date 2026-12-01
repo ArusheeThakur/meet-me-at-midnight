@@ -7,6 +7,10 @@ import { createBubbleField, drawFlatBubbles } from './effects/bubbleField'
 import { drawFallbackAtmosphere } from './effects/fallbackAtmosphere'
 import type { CelestialPose } from './effects/celestial'
 import type { GpuEffects } from './effects/gpuEffects'
+import type { StageFrame } from './effects/stageFrame'
+import { finaleAge, finaleSeconds, placeDiscoveryTarget } from '../discoveries/discoveryState'
+import type { DiscoveryStage } from '../discoveries/discoveryState'
+import { paintDiscovery } from '../discoveries/discoveryEffects'
 import { createLivingField } from './effects/livingParticles'
 import { approach, weightOf } from './effects/simulation'
 import type { EraBlend, PointerField, Viewport } from './effects/simulation'
@@ -15,7 +19,9 @@ const lover = 6
 const coast = 4
 const midnights = 9
 
-export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduced: boolean }) {
+export function ParticleField({ motion, reduced, discovery }: {
+  motion: ClockMotion; reduced: boolean; discovery: DiscoveryStage
+}) {
   const surface = useRef<HTMLCanvasElement>(null)
   const paint = useRef<HTMLCanvasElement>(null)
   const haze = useRef<HTMLCanvasElement>(null)
@@ -51,6 +57,9 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     let midnightTime = 0
     let midnightFrame = 0
     let renderedEra = -1
+    let finaleDrawn = false
+    let anchored = false
+    let flashedScales = false
     let loverWeight = 0
     let blend: EraBlend = { from: motion.read().to, to: motion.read().to, mix: 1 }
     let down: { id: number; x: number; y: number } | null = null
@@ -67,9 +76,50 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       }).catch(() => { renderer?.dispose(); renderer = null })
     }
 
+    function anchorSecret(x:number,y:number,useMarker=false) {
+      const {target}=discovery
+      if(!target)return
+      const top=view.height-y
+      if(x<23||x>view.width-23||top<38||top>view.height-40
+        ||Math.hypot(x-dial.x,y-dial.y)<dial.radius+13)return
+      placeDiscoveryTarget(target,x,top,useMarker)
+      anchored=true
+    }
+
+    function placeSecret() {
+      const {item,target}=discovery
+      if(!item||!target||anchored)return
+      const art=item.art
+      if(art){
+        const artwork=root.querySelector<HTMLElement>(`[data-art-era="${item.era}"] [data-art="${art.file}"]`)
+        const image=artwork?.querySelector('img')
+        if(image?.complete&&image.naturalWidth&&getComputedStyle(image).visibility==='visible'){
+          const bounds=image.getBoundingClientRect()
+          const origin=front.getBoundingClientRect()
+          anchorSecret(bounds.left-origin.left+bounds.width*art.point[0],
+            origin.bottom-bounds.top-bounds.height*art.point[1],item.object==='paper')
+        }
+      }
+      if(anchored)return
+      const preset=view.width<721?item.mobile:item.desktop
+      let x=preset[0]*view.width/100,y=preset[1]*view.height/100
+      const dx=x-dial.x, dy=view.height-y-dial.y
+      if(Math.hypot(dx,dy)<dial.radius+28) {
+        const safe=dial.radius+30
+        const above=y<view.height-dial.y
+        if(view.width>view.height*.88)x=dial.x+(dx>0?safe:-safe)
+        else y=view.height-dial.y+(above?-safe:safe)
+      }
+      placeDiscoveryTarget(target,Math.min(view.width-27,Math.max(27,x)),
+        Math.min(view.height-72,Math.max(72,y)),true)
+    }
+
     function render(now: number, dt: number) {
       if (!ctx || !atmosphere || !view.width || !view.height) return
-      time += dt
+      const run=discovery.finale
+      const finalAge=run?(reduced?finaleSeconds:finaleAge(run,now)):0
+      const stopped=run?1-smooth(0,.82,finalAge):1
+      time += dt*stopped
       pointer.strength = approach(pointer.strength, pointer.active ? 1 : 0, 7, dt)
       pointer.impulseAge = Math.min(100, pointer.impulseAge + dt)
       const frame = motion.read()
@@ -91,7 +141,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       if (pose?.index === midnights) {
         // The celestial shaders are analytic. Keep their timing independent
         // of the physics integration cap when the graphics device is slow.
-        if (midnightFrame) midnightTime += Math.min(.35, (now - midnightFrame) / 1000)
+        if (midnightFrame) midnightTime += Math.min(.35, (now - midnightFrame) / 1000)*stopped
         midnightFrame = now
       } else midnightFrame = 0
       const celestial: CelestialPose | null = pose?.index === midnights ? {
@@ -112,6 +162,41 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
         ? .89 * Math.sin(Math.PI * arrival) + .24 * arrival
         : frame.settled ? .24 * Math.exp(-impactAge*.91) : 0
       const gpu = !reduced && renderer?.available() ? renderer : null
+      const cue=discovery.cue?.discovery.era===eras[performer]?.id ? discovery.cue : null
+      const secretAge=cue?(now-cue.started)/1000:Infinity
+      const pulse=cue&&!reduced?smooth(.08,.94,secretAge)*(1-smooth(2.25,cue.discovery.seconds,secretAge)):0
+      const stage:StageFrame={
+        era:performer,presence:arrival,leaving:pose?.act==='exit',time,view,dial,pointer,surge,impactAge,
+        secret:discovery.target ? {intensity:pulse,anchor:(x,y)=>anchorSecret(x,y,performer===10)} : undefined,
+      }
+      root.dataset.livingGpu = String(Boolean(gpu))
+      back.dataset.renderer = reduced ? 'static' : gpu ? 'webgl' : 'canvas'
+      anchored=false
+      if(run&&finalAge>=.79){
+        ctx.clearRect(0,0,view.width,view.height)
+        back.dataset.finalRender=String(Boolean(gpu))
+        if(gpu) {
+          gpu.paintFinale(stage,finalAge)
+          back.style.visibility='visible'
+          finaleDrawn=true
+        }
+        return
+      }
+      if(finaleDrawn){
+        renderer?.releaseFinale()
+        finaleDrawn=false
+      }
+      delete back.dataset.finalRender
+      if(cue?.discovery.object==='eye'&&secretAge<cue.discovery.seconds){
+        flashedScales=true
+        const traveling=smooth(.15,2.9,secretAge)
+        root.style.setProperty('--secret-scales', String(reduced?.47:pulse*.88))
+        root.style.setProperty('--secret-scale-x', (reduced?51:113-traveling*129)+'%')
+      } else if(flashedScales){
+        flashedScales=false
+        root.style.removeProperty('--secret-scales')
+        root.style.removeProperty('--secret-scale-x')
+      }
 
       ctx.clearRect(0,0,view.width,view.height)
       if (!gpu && performer === 1) drawFearlessSilk(ctx,view.width,view.height,arrival,time,dial)
@@ -141,21 +226,29 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
         bubbles.step(dt,time,view,pointer,bubbleWeight,pose?.act === 'exit')
         if (!reduced) bubbles.drawPops(ctx,view,bubbleWeight)
       }
-      root.dataset.livingGpu = String(Boolean(gpu))
       root.dataset.webglFront = gpu && pose?.index === 1 ? 'fearless'
         : gpu && atCoast ? 'coast'
         : String(Boolean(gpu && pose && [3,6,8,11].includes(pose.index)))
-      back.dataset.renderer = reduced ? 'static' : gpu ? 'webgl' : 'canvas'
       front.dataset.bubblePops = String(bubbles.popCount)
       if (gpu) {
         gpu.paint({
           blend,dt,bubbles:bubbles.bubbles,bubbleCount:bubbles.count,
           bubbleOpacity:bubbleWeight,celestial,
-          stage:{era:performer,presence:arrival,leaving:pose?.act==='exit',time,view,dial,pointer,surge,impactAge},
+          stage,
         })
         root.dataset.livingPaper = String(gpu.paperReady)
       } else if (bubbleWeight > .002) {
         drawFlatBubbles(ctx,bubbles.bubbles,bubbles.count,view,bubbleWeight,time)
+      }
+
+      if(!run) {
+        placeSecret()
+        if(cue&&secretAge<cue.discovery.seconds) {
+          const apparentAge=reduced?1.25:secretAge
+          const density=view.width<681?.63:1
+          paintDiscovery(ctx,cue,apparentAge,view.width,view.height,{x:dial.x,y:view.height-dial.y,radius:dial.radius},
+            reduced,Boolean(gpu),density)
+        }
       }
 
       if (!reduced) {
@@ -238,7 +331,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     }
 
     function start(event: PointerEvent) {
-      if (!event.isPrimary || event.button !== 0 || !decoration(event)) return
+      if (discovery.finale || !event.isPrimary || event.button !== 0 || !decoration(event)) return
       location(event)
       down = { id: event.pointerId, x: event.clientX, y: event.clientY }
     }
@@ -273,6 +366,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     observer.observe(front)
     if (clock) observer.observe(clock)
     resize()
+    if(reduced) discovery.setStaticPainter(()=>render(performance.now(),0))
     const unsubscribe = motion.subscribe((frame) => {
       if (reduced) render(performance.now(),0)
       else if ((artAt(frame)?.index ?? -1) !== renderedEra) {
@@ -297,6 +391,9 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       unsubscribe()
       window.cancelAnimationFrame(request)
       renderer?.dispose()
+      discovery.setStaticPainter(null)
+      root.style.removeProperty('--secret-scales')
+      root.style.removeProperty('--secret-scale-x')
       root.removeAttribute('data-living-gpu')
       root.removeAttribute('data-webgl-front')
       root.removeAttribute('data-living-paper')
@@ -309,7 +406,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       root.removeEventListener('pointerup',release)
       root.removeEventListener('pointercancel',cancel)
     }
-  }, [motion,reduced])
+  }, [motion,reduced,discovery])
 
   return (
     <>

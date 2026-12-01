@@ -12,6 +12,7 @@ import { createFearless } from './fearless'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
+import { createSecretFinale } from './secretFinale'
 import { createSpeakNowFireworks } from './speakNowFireworks'
 import { createSpeakNowGarden } from './speakNowGarden'
 import { createSpecularObjects } from './specularObjects'
@@ -93,6 +94,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   let fearless: ReturnType<typeof createFearless> | undefined
   let garden: ReturnType<typeof createSpeakNowGarden> | undefined
   let fireworks: ReturnType<typeof createSpeakNowFireworks> | undefined
+  let finale: ReturnType<typeof createSecretFinale> | undefined
 
   function resizeRenderer() {
     const mobile = view.width < 680
@@ -186,8 +188,19 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     renderer.render(scene,camera)
   }
 
+  function paintFinale(stage:StageFrame, age:number) {
+    finale ??= createSecretFinale()
+    finale.paint(stage,age,renderer.getPixelRatio())
+    renderer.render(finale.scene,camera)
+  }
+
+  function releaseFinale() {
+    finale?.dispose()
+    finale=undefined
+  }
+
   return {
-    resize, paint, available: () => !context.isContextLost(),
+    resize, paint, paintFinale, releaseFinale, available: () => !context.isContextLost(),
     get paperReady() { return specular.paperReady },
     dispose() {
       sheet.dispose()
@@ -195,6 +208,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       atmosphere.dispose()
       bubbleMaterial.dispose()
       bubbles.dispose()
+      releaseFinale()
       celestial.dispose()
       sculpturalWater.dispose()
       for (const effect of stages) effect.dispose()

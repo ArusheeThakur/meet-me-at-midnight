@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import gsap from 'gsap'
@@ -17,9 +18,11 @@ type ClockProps = {
   reduced: boolean
   select: (index: number) => void
   motion: ClockMotion
+  rim?: ReactNode
+  hiddenHour?: ReactNode
 }
 
-export function Clock({ selected, reduced, select, motion }: ClockProps) {
+export function Clock({ selected, reduced, select, motion, rim, hiddenHour }: ClockProps) {
   const dial = useRef<SVGSVGElement>(null)
   const hand = useRef<SVGGElement>(null)
   const hours = useRef<(HTMLButtonElement | null)[]>([])
@@ -234,6 +237,7 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
       <svg className="clock__svg" viewBox="0 0 660 660" aria-hidden="true" ref={dial}>
         <Dial selected={indicated} indicated={indicated} reduced={reduced} />
         <Emblems selected={indicated} reduced={reduced} />
+        {rim}
         <g
           className="clock__hand" ref={hand}
           transform={'rotate(' + (reduced ? startingAngle : openingAngle) + ' 330 330)'}
@@ -271,6 +275,7 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
           )
         })}
       </div>
+      {hiddenHour}
       <span id="clock-keyboard-help" className="sr-only">
         Use the arrow keys to move between eras. Home selects hour one and End selects hour twelve.
       </span>

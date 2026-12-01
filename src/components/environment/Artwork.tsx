@@ -82,6 +82,10 @@ export const Artwork = memo(function Artwork({ index, placement, foreground, reg
               <>
                 <div className="artwork__sheen" data-highlight={placement.highlight}
                   style={{ '--sheen-mask': 'url("' + src + '")' } as CSSProperties} ref={sheen} />
+                {placement.file === 'silver-serpent' && (
+                  <div className="artwork__sheen artwork__sheen--secret"
+                    style={{ '--sheen-mask': 'url("' + src + '")' } as CSSProperties} />
+                )}
                 {placement.entrance === 'coil' && (
                   <div className="artwork__sheen artwork__sheen--coil"
                     style={{ '--sheen-mask': 'url("' + src + '")' } as CSSProperties} />

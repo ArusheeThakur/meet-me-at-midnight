@@ -70,7 +70,7 @@ const wingVertex = `
 `
 
 const wingFragment = `
-  uniform float uSeed, uLight;
+  uniform float uSeed, uLight, uAzure;
   varying vec2 vUv;
   ${fieldNoise}
   void main() {
@@ -86,6 +86,8 @@ const wingFragment = `
     vec3 teal=mix(vec3(.10,.37,.33),vec3(.52,.86,.72),pigment*.66+uLight*.21);
     vec3 gold=mix(vec3(.47,.60,.25),vec3(.98,.86,.52),pigment);
     vec3 color=mix(teal,gold,sin(uSeed*1.3)*.5+.5);
+    vec3 azure=mix(vec3(.09,.33,.48),vec3(.51,.92,.99),pigment*.71+uLight*.24);
+    color=mix(color,azure,uAzure);
     color=mix(color,vec3(.035,.09,.09),clamp(border*.94+ribs*.45,0.,1.));
     color+=spots*vec3(.72,.66,.42);
     float opacity=(1.-smoothstep(.94,1.,arch))*smoothstep(0.,.10,p.x);
@@ -135,7 +137,7 @@ export function createBotanicals() {
   const butterflies = Array.from({length:3},(_,i) => {
     const material = new ShaderMaterial({
       vertexShader:wingVertex,fragmentShader:wingFragment,side:DoubleSide,
-      uniforms:{uSeed:{value:i+.4},uLight:{value:.8}},
+      uniforms:{uSeed:{value:i+.4},uLight:{value:.8},uAzure:{value:0}},
     })
     const insect = new Group()
     const left = new Mesh(wingShape,material)
@@ -288,6 +290,8 @@ export function createBotanicals() {
       left.rotation.y=-flutter
       right.rotation.y=flutter*.93
       material.uniforms.uLight.value=.48+.52*noise(t+1.2)
+      material.uniforms.uAzure.value=i===0?.76:0
+      if(i===0) frame.secret?.anchor(insect.position.x,insect.position.y)
     }
   }
 

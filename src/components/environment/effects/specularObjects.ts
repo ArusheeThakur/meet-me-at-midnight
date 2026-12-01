@@ -21,7 +21,7 @@ const meshVertex = `
 
 const mirrorFragment = `
   uniform mat3 uTurn;
-  uniform float uTime,uForm;
+  uniform float uTime,uForm,uSecret;
   uniform vec2 uPointer;
   varying vec2 vUv;
   varying vec3 vLocal;
@@ -44,6 +44,7 @@ const mirrorFragment = `
     vec3 silver=forest+vec3(.91,.88,.72)*key+vec3(.66,.78,.79)*bounced+vec3(.98,.94,.81)*needles;
     vec2 grout=abs(fract(r*tiles)-.5);
     float gap=1.-smoothstep(.461,.496,max(grout.x,grout.y));
+    silver+=uSecret*(.24+.64*needles)*vec3(.91,.98,1.);
     silver*=mix(.27,1.,gap)*(.76+.28*hash21(cell));
     gl_FragColor=vec4(silver,smoothstep(.16,.78,uForm));
   }
@@ -120,7 +121,7 @@ export function createSpecularObjects() {
   const sphere = new SphereGeometry(1,52,38)
   const mirrorMaterial = new ShaderMaterial({
     vertexShader:meshVertex, fragmentShader:mirrorFragment, transparent:true,
-    uniforms:{uTurn:{value:new Matrix3()},uTime:{value:0},uForm:{value:0},uPointer:{value:{x:0,y:0}}},
+    uniforms:{uTurn:{value:new Matrix3()},uSecret:{value:0},uTime:{value:0},uForm:{value:0},uPointer:{value:{x:0,y:0}}},
   })
   const ball = new Mesh(sphere,mirrorMaterial)
   ball.renderOrder = 2
@@ -163,7 +164,7 @@ export function createSpecularObjects() {
   group.add(confetti)
   const atom = new Object3D()
 
-  function paperPaint({time,presence,view:{width,height},leaving,pointer}:StageFrame) {
+  function paperPaint({time,presence,view:{width,height},leaving,pointer,secret}:StageFrame) {
     if(!requested) {
       requested=true
       for (const sheet of sheets) {
@@ -181,7 +182,11 @@ export function createSpecularObjects() {
       const y=(i===0?.68:.315)+(1-reveal)*(leaving?-.19:-.20)+pulse*.062
       const size=Math.min(width*(width<640?.205:.135),height*.23)
       mesh.position.set((x+(pointer.x-.5)*pointer.strength*.016)*width,y*height,35+i*19)
-      mesh.rotation.set(.26+i*.26,.53*side+pulse*.5,-.27*side+pulse*.4)
+      const gap=(secret?.intensity??0)*i
+      mesh.position.x+=gap*size*.34
+      mesh.position.y+=gap*size*.21
+      mesh.rotation.set(.26+i*.26+gap*.34,.53*side+pulse*.5+gap*.38,-.27*side+pulse*.4)
+      if(i===1&&loaded===sheets.length) secret?.anchor(mesh.position.x,mesh.position.y)
       mesh.scale.set(size,size*(i===0?.76:.97),size*.75)
       mesh.material.uniforms.uForm.value=reveal
       mesh.material.uniforms.uTime.value=time
@@ -233,6 +238,8 @@ export function createSpecularObjects() {
       mirrorMaterial.uniforms.uPointer.value.x=(pointer.x-.5)*pointer.strength
       mirrorMaterial.uniforms.uPointer.value.y=(.5-pointer.y)*pointer.strength
       mirrorMaterial.uniforms.uForm.value=arrival
+      mirrorMaterial.uniforms.uSecret.value=frame.secret?.intensity??0
+      frame.secret?.anchor(px,py)
       mirrorMaterial.uniforms.uTime.value=time
       cablePoints.setXYZ(0,px,height*1.02,34)
       cablePoints.setXYZ(1,px,py+radius*.94,34)
