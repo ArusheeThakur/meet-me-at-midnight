@@ -60,6 +60,26 @@ function Meridian() {
   )
 }
 
+function OpeningEngraving() {
+  return (
+    <svg className="opening-engraving" viewBox="0 0 660 660" aria-hidden="true">
+      <g className="opening-engraving__orbits" fill="none" transform="rotate(-90 330 330)">
+        {[87, 162, 232, 307].map((radius) => (
+          <circle key={radius} cx="330" cy="330" r={radius} pathLength="1" />
+        ))}
+        <ellipse cx="330" cy="330" rx="286" ry="136" pathLength="1" transform="rotate(37 330 330)" />
+        <ellipse cx="330" cy="330" rx="286" ry="136" pathLength="1" transform="rotate(-42 330 330)" />
+        <path d="M330 330V14m0 316h316M330 330v316m0-316H14" pathLength="1" />
+      </g>
+      <g className="opening-engraving__star">
+        <circle cx="330" cy="330" r="3.3" fill="#fff0cb" />
+        <path d="M330 301q0 29 29 29-29 0-29 29 0-29-29-29 29 0 29-29Z" />
+        <path d="m322 322 16 16m0-16-16 16" fill="none" stroke="#f2ce89" strokeWidth=".75" />
+      </g>
+    </svg>
+  )
+}
+
 function Flauron({ mirrored = false }: { mirrored?: boolean }) {
   return (
     <svg className="flauron" data-mirror={mirrored} viewBox="0 0 49 14" fill="none" aria-hidden="true">
@@ -135,6 +155,30 @@ export default function App() {
   const clockStage = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
+    const page = root.current!
+    function reveal({ opening }: ClockFrame) {
+      if (opening === undefined || reduced) {
+        delete page.dataset.opening
+        return
+      }
+      page.dataset.opening = 'true'
+      const values = {
+        dark: 1 - smooth(.44, .91, opening),
+        star: smooth(.035, .18, opening) * (1 - smooth(.47, .73, opening)),
+        lines: smooth(.16, .63, opening),
+        engraving: 1 - smooth(.53, .79, opening),
+        ring: smooth(.28, .59, opening),
+        body: smooth(.30, .62, opening),
+        title: smooth(.75, .97, opening),
+        ui: smooth(.85, 1, opening),
+      }
+      for (const [name, value] of Object.entries(values)) page.style.setProperty('--opening-' + name, String(value))
+    }
+    reveal(motion.read())
+    return motion.subscribe(reveal)
+  }, [motion, reduced])
+
+  useLayoutEffect(() => {
     const page = root.current
     const stage = clockStage.current
     if (!page || !stage) return
@@ -203,7 +247,7 @@ export default function App() {
   }, [motion, reduced])
 
   return (
-    <div className="experience" ref={root} style={initialColors}>
+    <div className="experience" ref={root} style={initialColors} data-opening={reduced ? undefined : 'true'}>
       <h1 className="sr-only">Meet Me at Midnight</h1>
       <Environment motion={motion} reduced={reduced} />
       <div className="experience__frame" aria-hidden="true">
@@ -221,6 +265,7 @@ export default function App() {
       <main className="experience__center">
         <div className="clock-stage" ref={clockStage}>
           <Meridian />
+          <OpeningEngraving />
           <Clock selected={selected} reduced={reduced} select={select} motion={motion} />
         </div>
         <EraCaption selected={selected} reduced={reduced} motion={motion} />

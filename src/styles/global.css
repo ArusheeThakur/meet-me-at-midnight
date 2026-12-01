@@ -399,3 +399,56 @@ button {
   text-shadow: 0 1px 4px var(--interface-shadow), 0 0 10px var(--interface-shadow),
     0 0 14px var(--interface-shadow);
 }
+
+.opening-engraving {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.experience[data-opening='true'] .opening-engraving { display: block; }
+
+.opening-engraving__orbits {
+  stroke: #f4d59b;
+  stroke-width: 1.35;
+  opacity: var(--opening-engraving, 1);
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--opening-lines, 0));
+}
+
+.opening-engraving__orbits > :nth-child(even) { opacity: .49; stroke-width: .8; }
+
+.opening-engraving__star {
+  fill: #ffe6ad;
+  opacity: var(--opening-star, 0);
+  filter: drop-shadow(0 0 12px #ffc762) drop-shadow(0 0 34px #dd985f);
+}
+
+.experience[data-opening='true'] .environment::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #070914;
+  opacity: var(--opening-dark, 1);
+}
+
+.experience[data-opening='true'] .clock__svg {
+  opacity: var(--opening-body, 0);
+  mask-image: conic-gradient(from 286deg, #000 calc(var(--opening-ring, 0) * 1turn),
+    transparent calc(var(--opening-ring, 0) * 1turn + .09turn), transparent);
+}
+
+.experience[data-opening='true'] .clock::before,
+.experience[data-opening='true'] .meridian { opacity: calc(var(--opening-body, 0) * .5); }
+.experience[data-opening='true'] .era-caption {
+  opacity: var(--opening-title, 0);
+  clip-path: inset(0 0 calc((1 - var(--opening-title, 0)) * 100%) 0);
+}
+.experience[data-opening='true'] :is(.experience__frame, .experience__header, .experience__footer) {
+  opacity: var(--opening-ui, 0);
+}

@@ -43,8 +43,8 @@ function place(
 export const eraArtwork = {
   debut: [
     place('meadow-grasses', 'distance', [36, 100, 45], [43, 95, 91], 'grow', 'sway', { opacity: .73, blur: 1 }),
-    place('wildflower-bank-left', 'foreground', [8, 76, 37], [0, 79, 55], 'grow', 'sway', { direction: -1, delay: .16 }),
-    place('wildflower-bank-right', 'foreground', [93, 77, 35], [100, 82, 50], 'grow', 'sway', { delay: .28 }),
+    place('wildflower-bank-left', 'foreground', [3, 82, 31], [-3, 88, 50], 'grow', 'sway', { direction: -1, delay: .16, opacity: .83 }),
+    place('wildflower-bank-right', 'foreground', [98, 83, 32], [104, 89, 47], 'grow', 'sway', { delay: .28, opacity: .81 }),
     place('blue-green-butterfly', 'middle', [22, 38, 16], [16, 29, 24], 'butterfly', 'butterfly', { rotation: -13, direction: -1, delay: .39 }),
     place('firefly-gold', 'foreground', [21, 77, 5], [16, 70, 10], 'bloom', 'firefly', { delay: .69 }),
     place('firefly-amber', 'middle', [81, 35, 4], [88, 33, 9], 'bloom', 'firefly', { delay: .73, direction: -1 }),
@@ -52,7 +52,7 @@ export const eraArtwork = {
     place('firefly-cream', 'middle', [18, 51, 3.8], [11, 46, 7], 'bloom', 'firefly', { delay: .94, direction: -1 }),
   ],
   fearless: [
-    place('castle-in-golden-mist', 'distance', [80, 35, 37], [81, 22, 61], 'bloom', 'cloud', { opacity: .85, delay: .13 }),
+    place('castle-in-golden-mist', 'distance', [83, 36, 31], [91, 25, 56], 'mist', 'still', { opacity: .68, delay: .13 }),
     place('gilded-bough', 'middle', [11, 24, 25], [6, 20, 41], 'grow', 'sway', { direction: -1, rotation: -17 }),
     place('gold-scrollwork', 'distance', [51, 10, 17], [51, 13, 26], 'bloom', 'still', { opacity: .70, delay: .38 }),
     place('white-horse', 'foreground', [19, 65, 34], [13, 65, 52], 'horse', 'horse', { rotation: -4, delay: .29 }),
@@ -72,8 +72,8 @@ export const eraArtwork = {
   ],
   '1989': [
     place('breaking-ocean-wave', 'middle', [31, 90, 62], [32, 83, 106], 'wave', 'tide', { direction: -1, opacity: .95 }),
-    place('dune-grass-left', 'foreground', [4, 74, 23], [0, 75, 34], 'grow', 'sway', { rotation: -12, direction: -1, delay: .22 }),
-    place('dune-grass-right', 'foreground', [96, 72, 22], [101, 73, 35], 'grow', 'sway', { rotation: 5, delay: .24 }),
+    place('dune-grass-left', 'foreground', [0, 87, 15], [-5, 88, 27], 'grow', 'sway', { rotation: -12, direction: -1, delay: .22, opacity: .59 }),
+    place('dune-grass-right', 'foreground', [100, 84, 15], [104, 86, 27], 'grow', 'sway', { rotation: 5, delay: .24, opacity: .62 }),
     place('seagull', 'middle', [24, 27, 32], [19, 25, 57], 'flight', 'flight', { rotation: -10, delay: .11 }),
     place('paper-airplane', 'middle', [81, 31, 15], [79, 31, 23], 'flight', 'orbit', { rotation: -8, delay: .46 }),
     place('polaroid-pair', 'foreground', [82, 69, 22], [88, 70, 32], 'paper', 'paper', { rotation: 14, delay: .38 }),
@@ -84,10 +84,8 @@ export const eraArtwork = {
     }),
   ],
   lover: [
-    place('rose-cloud-bank', 'distance', [24, 28, 51], [2, 28, 95], 'part', 'cloud', { direction: -1, opacity: .88 }),
-    place('sunlit-cloud-bank', 'middle', [82, 44, 54], [104, 44, 96], 'part', 'cloud', { delay: .11, rotation: -5 }),
-    place('lavender-cloud-front', 'foreground', [24, 82, 64], [14, 79, 99], 'part', 'cloud', { direction: -1, rotation: -6, delay: .25 }),
-    place('rose-cloud-bank', 'foreground', [98, 87, 43], [110, 87, 72], 'part', 'cloud', { scaleX: -1, rotation: 10, delay: .32 }),
+    place('rose-cloud-bank', 'distance', [3, 91, 41], [-11, 92, 70], 'part', 'cloud', { direction: -1, blur: 1.4, opacity: .44 }),
+    place('sunlit-cloud-bank', 'distance', [99, 79, 34], [104, 83, 60], 'part', 'cloud', { delay: .24, blur: 1.8, opacity: .42 }),
     place('pearlescent-bubble', 'middle', [77, 25, 12], [80, 21, 23], 'bubble', 'bubble', { delay: .43 }),
     place('blue-pink-bubble', 'foreground', [83, 71, 11], [84, 72, 18], 'bubble', 'bubble', { delay: .59, direction: -1 }),
     place('small-iridescent-bubble', 'foreground', [12, 59, 6.5], [14, 62, 11], 'bubble', 'bubble', { delay: .65 }),
@@ -105,7 +103,7 @@ export const eraArtwork = {
   ],
   evermore: [
     place('trailing-ivy', 'distance', [40, 12, 35], [46, 13, 53], 'ivy', 'sway', { opacity: .78, direction: -1 }),
-    place('weeping-willow-bough', 'middle', [85, 24, 39], [95, 25, 55], 'descend', 'sway', { direction: -1, rotation: 13, delay: .17 }),
+    place('weeping-willow-bough', 'middle', [92, 18, 34], [105, 22, 53], 'descend', 'sway', { direction: -1, rotation: 13, delay: .17, opacity: .62 }),
     place('curved-ivy-branch', 'foreground', [15, 53, 32], [4, 53, 53], 'ivy', 'sway', { rotation: -11, delay: .12 }),
     place('looping-golden-thread', 'middle', [60, 70, 71], [53, 68, 104], 'fabric', 'fabric', { rotation: -12, delay: .45, opacity: .82 }),
     place('russet-maple-leaf', 'foreground', [85, 78, 14], [94, 77, 24], 'orbit', 'leaf', { rotation: 23, delay: .32 }),
@@ -138,6 +136,20 @@ export const eraArtwork = {
 } satisfies Record<(typeof eras)[number]['id'], ArtworkPlacement[]>
 
 const folders = eras.map(({ id }) => id === 'poets' ? 'tortured-poets' : id)
+
+const liveReplacements = new Set([
+  'blue-green-butterfly', 'firefly-gold', 'firefly-amber', 'firefly-lemon', 'firefly-cream',
+  'white-horse', 'gilded-bough', 'gold-scrollwork', 'golden-flower-garland',
+  'crimson-silk-scarf', 'russet-maple-leaf', 'small-maple-leaf', 'amber-maple-leaf',
+  'seagull', 'paper-airplane', 'polaroid-pair', 'hanging-mirrorball',
+  'trailing-ivy', 'curved-ivy-branch', 'looping-golden-thread', 'ornate-crescent-moon', 'ringed-planet',
+  'vertical-ink-blooms', 'spreading-ink-bloom', 'fountain-pen-and-ink', 'grand-feather-fan', 'art-deco-gold-star',
+])
+
+export function artworkReplacement(file: string) {
+  if (file === 'curled-manuscript' || file === 'overlapping-paper-sheets') return 'paper'
+  return liveReplacements.has(file) ? 'webgl' : undefined
+}
 
 export function artworkUrl(index: number, { file, sourceFolder }: ArtworkPlacement) {
   return import.meta.env.BASE_URL + 'assets/eras/' + (sourceFolder ?? folders[index]) + '/' + file + '.webp'

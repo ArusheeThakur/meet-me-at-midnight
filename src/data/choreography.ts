@@ -25,6 +25,9 @@ export type ClockFrame = {
   direction: 1 | -1
   settled: boolean
   impactAt: number | null
+  opening?: number
+  anticipation?: number
+  transit?: boolean
 }
 
 export function frameAtAngle(angle: number, previous: ClockFrame): ClockFrame {
@@ -46,13 +49,13 @@ export function frameAtAngle(angle: number, previous: ClockFrame): ClockFrame {
   }
 }
 
-export const openingAngle = (initialEraIndex + 1) * hourDegrees - 13.5
+export const openingAngle = (initialEraIndex + 1) * hourDegrees - 49
 
 export function createClockMotion() {
   const initial: ClockFrame = {
     angle: openingAngle,
     from: initialEraIndex, to: initialEraIndex, progress: 1,
-    sector: null, direction: 1, settled: true, impactAt: null,
+    sector: null, direction: 1, settled: false, impactAt: null, opening: 0,
   }
   let frame = initial
   const listeners = new Set<(frame: ClockFrame) => void>()
@@ -68,8 +71,14 @@ export function createClockMotion() {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    sweep(angle: number) {
-      publish(frameAtAngle(angle, frame))
+    sweep(angle: number, transit = false) {
+      publish({ ...frameAtAngle(angle, frame), transit })
+    },
+    open(angle: number, opening: number) {
+      publish({ ...initial, angle, opening })
+    },
+    prepare(anticipation: number) {
+      publish({ ...frame, anticipation, impactAt: null })
     },
     land(angle: number, impact: boolean) {
       const index = nearestHour(angle)
@@ -109,7 +118,19 @@ export const eraChoreography = {
 export const actTiming = eras.map(({ id }): ActTiming => eraChoreography[id])
 export type ArtPose = { index: number; act: 'rest' | 'enter' | 'exit'; progress: number }
 
+export function materialProgress(pose: ArtPose | null) {
+  if (!pose) return 0
+  const { progress, act } = pose
+  if (act === 'rest') return 1
+  if (act === 'exit') return 1 - smooth(0, 1, progress)
+  return smooth(0, 1, progress)
+}
+
 export function artAt(frame: ClockFrame, reduced = false): ArtPose | null {
+  if (!reduced && frame.opening !== undefined) {
+    return { index: initialEraIndex, act: 'enter', progress: smooth(.48, .98, frame.opening) }
+  }
+  if (frame.transit && !reduced) return null
   if (reduced || frame.from === frame.to) {
     return { index: reduced ? nearestHour(frame.angle) : frame.to, act: 'rest', progress: 1 }
   }
@@ -133,9 +154,18 @@ export function atmosphereAt(frame: ClockFrame) {
   const handoff = smooth(from.exitEnd - .07, to.enterStart + .11, frame.progress)
   return {
     outgoingCover: from.cover,
-    outgoingOpacity: strength * (1 - handoff) * from.coverStrength,
+    outgoingOpacity: Math.max(strength * (1 - handoff) * from.coverStrength, (frame.anticipation ?? 0) * .39,
+      frame.transit ? .54 : 0),
     incomingCover: to.cover,
     incomingOpacity: strength * handoff * to.coverStrength,
     lighting: frame.from === frame.to ? 1 : smooth(.03, .97, frame.progress),
   }
+}
+
+// A gently tensioned hand accelerates through the handoff and spends most of
+// the remaining time easing into its next detent.
+export function dialEase(t: number) {
+  const accelerate = smooth(0, .36, t) * .58
+  const coast = 1 - (1 - t) ** 2.25
+  return accelerate + .42 * coast
 }

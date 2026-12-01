@@ -3,25 +3,25 @@ import {
   Object3D, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer,
 } from 'three'
 import type { Bubble } from './bubbleField'
+import { createBotanicals } from './botanicals'
 import { createCelestial } from './celestial'
 import type { CelestialPose } from './celestial'
-import { weightOf } from './simulation'
-import type { EraBlend, PointerField, Viewport } from './simulation'
+import { createRibbons } from './ribbons'
+import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
-
-const atmosphereEras = new Set([4,6,9])
+import { createSpecularObjects } from './specularObjects'
+import type { StageFrame } from './stageFrame'
+import { createStageParticles } from './stageParticles'
+import { createWater } from './water'
 
 export type GpuFrame = {
   blend: EraBlend
-  time: number
+  stage: StageFrame
   dt: number
-  pointer: PointerField
   bubbles: readonly Bubble[]
   bubbleCount: number
   bubbleOpacity: number
   celestial: CelestialPose | null
-  waterReveal: number
-  surge: number
 }
 
 export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2RenderingContext) {
@@ -36,8 +36,8 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     depthTest:false, depthWrite:false, transparent:true,
     uniforms: {
       uTime:{value:0}, uAspect:{value:1}, uMix:{value:1}, uFrom:{value:0}, uTo:{value:0},
-      uWaterReveal:{value:0}, uSurge:{value:0},
-      uImpulse:{value:new Vector3(.5,.5,100)},
+      uPresence:{value:0}, uPerformer:{value:-1},
+      uPointer:{value:new Vector3(.5,.5,0)},
     },
   })
   const background = new Mesh(sheet,atmosphere)
@@ -47,6 +47,20 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
 
   const celestial = createCelestial()
   scene.add(celestial.group)
+  // Compile the opening's materials while the viewport is still dark.
+  void renderer.compileAsync(scene,camera).catch(() => {})
+  const sculpturalWater = createWater()
+  const ribbons = createRibbons()
+  const botanicals = createBotanicals()
+  const specular = createSpecularObjects()
+  const particles = createStageParticles()
+  const stages = [sculpturalWater, ribbons, botanicals, specular]
+  for (const effect of stages) {
+    effect.group.visible = false
+    scene.add(effect.group)
+  }
+  particles.points.visible = false
+  scene.add(particles.points)
 
   const plane = new PlaneGeometry(2,2)
   const budget = 20
@@ -61,20 +75,21 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   bubbles.renderOrder = 4
   bubbles.instanceMatrix.setUsage(DynamicDrawUsage)
   scene.add(bubbles)
+  bubbles.visible = false
 
   const dummy = new Object3D()
+  const orderedBubbles: Bubble[] = []
   let view: Viewport = {width:1,height:1}
-  let blank = true
   let quality = 1
   let slowFrames = 0
+  let steadyFrames = 0
 
   function resizeRenderer() {
     const mobile = view.width < 680
-    const maxPixels = mobile ? 480_000 : 755_000
-    const density = Math.min(window.devicePixelRatio || 1,mobile ? 1.11 : 1,Math.sqrt(maxPixels / (view.width * view.height)))
+    const maxPixels = mobile ? 480_000 : 1_190_000
+    const density = Math.min(window.devicePixelRatio || 1,mobile ? 1.19 : 1.17,Math.sqrt(maxPixels / (view.width * view.height)))
     renderer.setPixelRatio(density*quality)
     renderer.setSize(view.width,view.height,false)
-    blank = false
   }
 
   function resize(next: Viewport) {
@@ -88,11 +103,12 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
 
   function paintBubbles(frame: GpuFrame) {
     let count = 0
+    orderedBubbles.length = 0
     if (frame.bubbleOpacity > .006) {
-      for (let i=0; i<frame.bubbleCount; i++) {
-        const b = frame.bubbles[i]
-        if (b.alpha < .014) continue
-        dummy.position.set(b.x*view.width,(1-b.y)*view.height,4+b.depth)
+      for (let i=0; i<frame.bubbleCount; i++) if (frame.bubbles[i].alpha >= .014) orderedBubbles.push(frame.bubbles[i])
+      orderedBubbles.sort((a,b)=>a.depth-b.depth)
+      for (const b of orderedBubbles) {
+        dummy.position.set(b.x*view.width,(1-b.y-b.lift)*view.height,4+b.depth)
         dummy.rotation.set(0,0,b.wobble*1.7)
         dummy.scale.set(b.radius*(1+b.wobble),b.radius*(1-b.wobble),1)
         dummy.updateMatrix()
@@ -105,38 +121,41 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     if (!count) return
     bubbles.instanceMatrix.needsUpdate = true
     optics.needsUpdate = true
-    bubbleMaterial.uniforms.uTime.value = frame.time
+    bubbleMaterial.uniforms.uTime.value = frame.stage.time
   }
 
   function paint(frame: GpuFrame) {
-    const { blend, pointer, time } = frame
-    background.visible = (atmosphereEras.has(blend.from) && weightOf(blend.from,blend) > .002)
-      || (atmosphereEras.has(blend.to) && weightOf(blend.to,blend) > .002)
+    const { blend, stage } = frame
+    const { time, pointer } = stage
     celestial.paint(frame.celestial,view,time,pointer)
     paintBubbles(frame)
-    const active = background.visible || bubbles.visible || celestial.group.visible
-    if (active) {
-      slowFrames = frame.dt > .053 ? slowFrames+1 : Math.max(0,slowFrames-1)
-      if (slowFrames >= 8 && quality > .65) {
-        quality *= .79
-        slowFrames = 0
-        resizeRenderer()
-      }
-      const uniforms = atmosphere.uniforms
-      uniforms.uTime.value=time
-      uniforms.uFrom.value=blend.from
-      uniforms.uTo.value=blend.to
-      uniforms.uMix.value=blend.mix
-      uniforms.uWaterReveal.value=frame.waterReveal
-      uniforms.uSurge.value=frame.surge
-      uniforms.uImpulse.value.set(pointer.impulseX,1-pointer.impulseY,pointer.impulseAge)
-      renderer.render(scene,camera)
-    } else if (!blank) renderer.clear()
-    blank=!active
+    for (const effect of stages) effect.paint(stage)
+    slowFrames = frame.dt > .054 ? slowFrames+1 : Math.max(0,slowFrames-1)
+    steadyFrames = frame.dt > .04 ? 0 : steadyFrames+1
+    if (slowFrames >= 12 && quality > .69) {
+      quality = Math.max(.69,quality*.83)
+      slowFrames = steadyFrames = 0
+      resizeRenderer()
+    } else if (steadyFrames >= 150 && quality < 1) {
+      quality = Math.min(1,quality*1.11)
+      steadyFrames = 0
+      resizeRenderer()
+    }
+    particles.paint(stage,renderer.getPixelRatio())
+    const uniforms = atmosphere.uniforms
+    uniforms.uTime.value=time
+    uniforms.uFrom.value=blend.from
+    uniforms.uTo.value=blend.to
+    uniforms.uMix.value=blend.mix
+    uniforms.uPresence.value=stage.presence
+    uniforms.uPerformer.value=stage.era
+    uniforms.uPointer.value.set(pointer.x,1-pointer.y,pointer.strength)
+    renderer.render(scene,camera)
   }
 
   return {
     resize, paint, available: () => !context.isContextLost(),
+    get paperReady() { return specular.paperReady },
     dispose() {
       sheet.dispose()
       plane.dispose()
@@ -144,6 +163,8 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       bubbleMaterial.dispose()
       bubbles.dispose()
       celestial.dispose()
+      for (const effect of stages) effect.dispose()
+      particles.dispose()
       renderer.dispose()
     },
   }

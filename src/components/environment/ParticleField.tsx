@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { eras } from '../../data/eras'
-import { artAt, atmosphereAt, nearestHour, smooth } from '../../data/choreography'
+import { artAt, atmosphereAt, materialProgress, nearestHour, smooth } from '../../data/choreography'
 import type { ClockMotion } from '../../data/choreography'
 import { drawActParticles, drawLandingParticles, drawParticles, particlesByEra } from './particles'
 import { createBubbleField, drawFlatBubbles } from './effects/bubbleField'
@@ -31,6 +31,8 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
 
     const root = world
     const view: Viewport = { width: 0, height: 0 }
+    const dial = { x: 0, y: 0, radius: 0 }
+    const clock = root.querySelector('.clock')
     const pointer: PointerField = { x: .5, y: .5, active: false, strength: 0, impulseX: .5, impulseY: .5, impulseAge: 100 }
     const fields = new Map([
       [coast, createLivingField(false)],
@@ -44,13 +46,14 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     let time = 0
     const opened = performance.now()
     let lastImpact: number | null = null
+    let renderedEra = -1
     let loverWeight = 0
     let blend: EraBlend = { from: motion.read().to, to: motion.read().to, mix: 1 }
     let down: { id: number; x: number; y: number } | null = null
 
     // Use the 2D path immediately on devices without a WebGL2 context.
     const context = reduced ? null : back.getContext('webgl2', {
-      alpha: true, antialias: false, powerPreference: 'low-power',
+      alpha: true, antialias: back.clientWidth >= 680, powerPreference: 'low-power',
     })
     if (context) {
       void import('./effects/gpuEffects').then(({ createGpuEffects }) => {
@@ -74,27 +77,30 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       const impactAge = frame.impactAt === null ? Infinity : Math.max(0, (now - frame.impactAt) / 1000)
 
       const pose = artAt(frame,reduced)
-      const arrival = pose?.act === 'enter' ? smooth(0,1,pose.progress)
-        : pose?.act === 'exit' ? 1-smooth(0,1,pose.progress) : 1
+      const performer = pose?.index ?? -1
+      const arrival = materialProgress(pose)
       const celestial: CelestialPose | null = pose?.index === midnights ? {
         opacity: smooth(.04,.84,arrival), action: pose.act, progress: arrival,
       } : null
       const atCoast = pose?.index === coast
       const waterReveal = atCoast ? arrival : 0
       const surge = reduced || !atCoast ? 0 : pose.act === 'enter'
-        ? .98 * Math.sin(Math.PI * arrival) + .19 * arrival
-        : frame.settled ? .19 * Math.exp(-impactAge*1.35) : 0
+        ? .89 * Math.sin(Math.PI * arrival) + .24 * arrival
+        : frame.settled ? .24 * Math.exp(-impactAge*.91) : 0
+      const gpu = !reduced && renderer?.available() ? renderer : null
 
       ctx.clearRect(0,0,view.width,view.height)
       const indices = blend.from === blend.to ? [blend.to] : [blend.from, blend.to]
       for (const index of indices) {
         const weight = weightOf(index,blend)
         if (weight < .004) continue
+        if (gpu && index !== midnights) continue
+        const dawn = frame.opening === undefined || reduced ? 1 : smooth(.48,.98,frame.opening)
         const field = fields.get(index)
         if (field && !reduced) {
           if (nextImpact && index === frame.to) field.trigger()
           const count = field.step(dt,view,pointer)
-          field.paint(ctx,view,count,weight*.94)
+          field.paint(ctx,view,count,weight*.94*dawn)
         } else {
           const age = reduced ? 0 : frame.settled ? Math.max(0,(now-(frame.impactAt ?? opened))/1000)
             : index === frame.to ? frame.progress*2.4 : 3+frame.progress*1.6
@@ -104,38 +110,44 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
         }
       }
 
-      const bubbleWeight = pose?.index === lover ? smooth(.07,.88,arrival) : 0
+      const bubbleWeight = pose?.index === lover ? arrival : 0
       loverWeight = reduced ? 0 : bubbleWeight
       if (weightOf(lover,blend) > .003) {
-        bubbles.step(dt,time,view,pointer)
+        bubbles.step(dt,time,view,pointer,bubbleWeight,pose?.act === 'exit')
         if (!reduced) bubbles.drawPops(ctx,view,bubbleWeight)
       }
-      const useGpu = !reduced && Boolean(renderer?.available())
-      root.dataset.livingGpu = String(useGpu)
-      back.dataset.renderer = reduced ? 'static' : useGpu ? 'webgl' : 'canvas'
+      root.dataset.livingGpu = String(Boolean(gpu))
+      root.dataset.webglFront = String(Boolean(gpu && pose && [3,4,6,8,11].includes(pose.index)))
+      back.dataset.renderer = reduced ? 'static' : gpu ? 'webgl' : 'canvas'
       front.dataset.bubblePops = String(bubbles.popCount)
-      if (useGpu) {
-        renderer!.paint({
-          blend,time,dt,pointer,bubbles:bubbles.bubbles,bubbleCount:bubbles.count,
-          bubbleOpacity:bubbleWeight,celestial,waterReveal,surge,
+      if (gpu) {
+        gpu.paint({
+          blend,dt,bubbles:bubbles.bubbles,bubbleCount:bubbles.count,
+          bubbleOpacity:bubbleWeight,celestial,
+          stage:{era:performer,presence:arrival,leaving:pose?.act==='exit',time,view,dial,pointer,surge,impactAge},
         })
+        root.dataset.livingPaper = String(gpu.paperReady)
       } else if (bubbleWeight > .002) {
         drawFlatBubbles(ctx,bubbles.bubbles,bubbles.count,view,bubbleWeight,time)
       }
 
       if (!reduced) {
-        if (pose && pose.act !== 'rest') {
+        if (pose && pose.act !== 'rest' && (!gpu || [4,9,11].includes(pose.index))) {
           drawActParticles(ctx,eras[pose.index].id,pose.act,arrival,view.width,view.height,particlesByEra[pose.index])
         }
-        if (impactAge < 1.85) drawLandingParticles(ctx,eras[settled].id,impactAge,view.width,view.height,particlesByEra[settled])
+        if (impactAge < 1.85 && (!gpu || [4,9,11].includes(settled))) {
+          drawLandingParticles(ctx,eras[settled].id,impactAge,view.width,view.height,particlesByEra[settled])
+        }
       }
 
-      if (!useGpu) {
+      if (!gpu) {
         atmosphere.clearRect(0,0,view.width,view.height)
         drawFallbackAtmosphere(atmosphere,view,blend,time,pointer,waterReveal,surge)
       }
-      back.style.visibility = useGpu ? 'visible' : 'hidden'
-      fallback.style.visibility = useGpu ? 'hidden' : 'visible'
+      back.style.visibility = gpu ? 'visible' : 'hidden'
+      fallback.style.visibility = gpu ? 'hidden' : 'visible'
+      front.style.visibility = 'visible'
+      renderedEra = performer
     }
 
     function resize() {
@@ -143,6 +155,10 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       view.width = bounds.width
       view.height = bounds.height
       if (!view.width || !view.height) return
+      const dialBounds = clock?.getBoundingClientRect()
+      dial.x = dialBounds ? dialBounds.left - bounds.left + dialBounds.width / 2 : bounds.width / 2
+      dial.y = dialBounds ? bounds.bottom - dialBounds.bottom + dialBounds.height / 2 : bounds.height * .54
+      dial.radius = (dialBounds?.width ?? Math.min(bounds.width,bounds.height)*.72)*.475
       const density = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(1_950_000 / (view.width * view.height)))
       for (const [element, context] of [[front,ctx],[fallback,atmosphere]] as const) {
         element.width = Math.round(view.width * density)
@@ -176,10 +192,10 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
 
     function decoration(event: PointerEvent) {
       if (event.target instanceof Element && event.target.closest('button, .clock, header, footer, .era-caption')) return false
-      const clock = root.querySelector('.clock')?.getBoundingClientRect()
-      if (!clock) return true
-      const distance = Math.hypot(event.clientX - clock.x - clock.width/2, event.clientY - clock.y - clock.height/2)
-      return distance > clock.width * .485
+      const bounds = clock?.getBoundingClientRect()
+      if (!bounds) return true
+      const distance = Math.hypot(event.clientX - bounds.x - bounds.width/2, event.clientY - bounds.y - bounds.height/2)
+      return distance > bounds.width * .485
     }
 
     function move(event: PointerEvent) {
@@ -227,8 +243,17 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
 
     const observer = new ResizeObserver(resize)
     observer.observe(front)
+    if (clock) observer.observe(clock)
     resize()
-    const unsubscribe = reduced ? motion.subscribe(() => render(performance.now(),0)) : undefined
+    const unsubscribe = motion.subscribe((frame) => {
+      if (reduced) render(performance.now(),0)
+      else if ((artAt(frame)?.index ?? -1) !== renderedEra) {
+        // The clock can skip a detent between renderer frames. Conceal the
+        // previous foreground until the shared renderer paints the new act.
+        back.style.visibility = 'hidden'
+        front.style.visibility = 'hidden'
+      }
+    })
     if (!reduced) {
       document.addEventListener('visibilitychange',visibility)
       root.addEventListener('pointermove',move,{ passive:true })
@@ -241,10 +266,12 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     return () => {
       disposed = true
       observer.disconnect()
-      unsubscribe?.()
+      unsubscribe()
       window.cancelAnimationFrame(request)
       renderer?.dispose()
       root.removeAttribute('data-living-gpu')
+      root.removeAttribute('data-webgl-front')
+      root.removeAttribute('data-living-paper')
       leave()
       document.removeEventListener('visibilitychange',visibility)
       root.removeEventListener('pointermove',move)

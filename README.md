@@ -11,7 +11,7 @@ Use Node.js 26, which matches the deployment workflow.
 
 Open [the local experience](http://localhost:5173/meet-me-at-midnight/). Run `npm run build` to type-check the app and generate the static site in `dist/`.
 
-Era metadata lives in `src/data/eras.ts`. The supplied illustrations are in `public/assets/eras/`, and `src/data/eraArtwork.ts` controls their placement, responsive framing, depth, and motion. The scene preloader starts with Midnights and its neighbors. The clock hand’s angle drives each entrance, departure, and lighting handoff. GSAP moves the hand for direct selections and handles the brief settling effect. The local living-eras experiment adds shared WebGL and Canvas effects to Lover, Midnights, and 1989. The nine other eras use the reviewed artwork and choreography. Canvas-rendered bubbles and water, plus the painted celestial artwork, are available in the fallback. The typefaces are served with the project.
+Era metadata lives in `src/data/eras.ts`. The supplied illustrations are in `public/assets/eras/`, and `src/data/eraArtwork.ts` controls their placement, responsive framing, depth, and motion. The clock hand’s angle drives each entrance, departure, and lighting handoff. GSAP handles the skippable opening, direct selections, and the mechanical settling motion. One shared WebGL renderer draws the live materials for all twelve eras. The Canvas and painterly fallback also supports reduced motion. The typefaces are served with the project.
 
 ## Deployment
 

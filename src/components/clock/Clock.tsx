@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import gsap from 'gsap'
 import { eras, hourDegrees, initialEraIndex, wrapHour } from '../../data/eras'
-import { nearestHour, openingAngle, shortestDelta } from '../../data/choreography'
+import { dialEase, nearestHour, openingAngle, shortestDelta, smooth } from '../../data/choreography'
 import type { ClockMotion } from '../../data/choreography'
 import { polar } from '../../data/geometry'
 import { Dial, Pivot } from './Dial'
@@ -25,6 +25,7 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
   const hours = useRef<(HTMLButtonElement | null)[]>([])
   const position = useRef({ angle: reduced ? startingAngle : openingAngle })
   const travel = useRef<gsap.core.Timeline | null>(null)
+  const introduction = useRef<gsap.core.Tween | null>(null)
   const detent = useRef<gsap.core.Tween | null>(null)
   const drag = useRef<{ id: number; lastAngle: number; startAngle: number } | null>(null)
   const command = useRef(selected)
@@ -36,14 +37,14 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
     hand.current?.setAttribute('transform', 'rotate(' + angle + ' 330 330)')
   }
 
-  function sweep() {
+  function sweep(transit = false) {
     const { angle } = position.current
     paintHand(angle)
-    motion.sweep(angle)
+    motion.sweep(angle, transit)
     setIndicated(nearestHour(angle))
   }
 
-  function turnTo(index: number, mode: 'settle' | 'select' | 'opening', impact = true) {
+  function turnTo(index: number, mode: 'settle' | 'select', impact = true) {
     const state = position.current
     const delta = shortestDelta((index + 1) * hourDegrees, state.angle)
     const target = state.angle + delta
@@ -65,7 +66,7 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
       const spring = { offset: Math.sign(delta) * .94 }
       paintHand(target + spring.offset)
       detent.current = gsap.to(spring, {
-        offset: 0, duration: .26, ease: 'elastic.out(1, .55)',
+        offset: 0, duration: .46, ease: 'elastic.out(.71, .7)',
         onUpdate: () => paintHand(target + spring.offset),
       })
     }
@@ -75,36 +76,80 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
       return
     }
 
-    const sweepTravel = gsap.timeline({ onUpdate: sweep, onComplete: finish })
+    const sweepTravel = gsap.timeline({ onComplete: finish })
     const span = Math.abs(delta) / hourDegrees
-    if (span > 1.08) {
-      // Carry the baton briskly across intermediate hours and decelerate
-      // through the final act. Every pose still comes from the hand angle.
-      sweepTravel.to(state, {
-        angle: target - Math.sign(delta) * hourDegrees,
-        duration: .22 + Math.min(.57, (span - 1) * .115), ease: 'power1.in',
+    if (mode === 'select') {
+      const breath = { amount: 0 }
+      sweepTravel.to(breath, {
+        amount: 1, duration: .24, ease: 'sine.inOut',
+        onUpdate: () => motion.prepare(breath.amount),
       })
-      sweepTravel.to(state, { angle: target, duration: .63, ease: 'sine.out' })
+    }
+    if (span > 1.22) {
+      const direction = Math.sign(delta)
+      const source = state.angle + shortestDelta((nearestHour(state.angle) + 1) * hourDegrees, state.angle)
+      const crossing = source + direction * hourDegrees * .49
+      sweepTravel.to(state, {
+        angle: direction * (crossing - state.angle) < 0 ? state.angle : crossing,
+        duration: .45, ease: 'sine.inOut', onUpdate: () => sweep(),
+      })
+      sweepTravel.to(state, {
+        angle: target - direction * hourDegrees * .5,
+        duration: .27 + Math.min(.28, (span - 1) * .052), ease: 'sine.inOut', onUpdate: () => sweep(true),
+      })
+      sweepTravel.to(state, { angle: target, duration: 1.45, ease: 'power1.out', onUpdate: () => sweep() })
     } else {
       sweepTravel.to(state, {
         angle: target,
-        duration: mode === 'opening' ? 1.08 : mode === 'settle' ? .37 + span * .38 : 1.05,
-        ease: mode === 'opening' ? 'power1.out' : 'power2.out',
+        duration: mode === 'settle' ? .43 + span * .47 : 1.92,
+        ease: mode === 'settle' ? 'power2.out' : dialEase,
+        onUpdate: () => sweep(),
       })
     }
     travel.current = sweepTravel
   }
 
   useLayoutEffect(() => {
-    if (drag.current === null) {
-      sweep()
-      turnTo(command.current, 'opening')
+    const state = position.current
+    const target = (command.current + 1) * hourDegrees
+    const finishOpening = () => {
+      introduction.current?.kill()
+      introduction.current = null
+      state.angle = target
+      paintHand(target)
+      motion.land(target, false)
     }
+    if (reduced && motion.read().opening !== undefined) finishOpening()
+    else if (reduced && !motion.read().settled && drag.current === null) {
+      finishOpening()
+      setIndicated(command.current)
+      select(command.current)
+    }
+    else if (motion.read().opening !== undefined) {
+      const intro = { time: motion.read().opening ?? 0 }
+      introduction.current = gsap.to(intro, {
+        time: 1, duration: 4.2 * (1 - intro.time), ease: 'none',
+        onUpdate: () => {
+          state.angle = openingAngle + (target - openingAngle) * smooth(.34, .76, intro.time)
+          paintHand(state.angle)
+          motion.open(state.angle, intro.time)
+        },
+        onComplete: finishOpening,
+      })
+    }
+    const skip = () => {
+      if (motion.read().opening !== undefined) finishOpening()
+    }
+    window.addEventListener('pointerdown', skip, { capture: true, passive: true })
+    window.addEventListener('keydown', skip, { capture: true })
     return () => {
+      window.removeEventListener('pointerdown', skip, true)
+      window.removeEventListener('keydown', skip, true)
+      introduction.current?.kill()
       travel.current?.kill()
       detent.current?.kill()
     }
-  }, [motion, reduced])
+  }, [motion, reduced, select])
 
   function pointerAngle(event: PointerEvent<SVGGElement>) {
     const transform = dial.current?.getScreenCTM()
@@ -128,7 +173,6 @@ export function Clock({ selected, reduced, select, motion }: ClockProps) {
     drag.current = { id: event.pointerId, lastAngle: angle, startAngle: position.current.angle }
     event.currentTarget.setPointerCapture(event.pointerId)
     setDragging(true)
-    sweep()
   }
 
   function handlePointerMove(event: PointerEvent<SVGGElement>) {

@@ -10,9 +10,10 @@ export type Bubble = {
   depth: number
   seed: number
   wobble: number
+  lift: number
 }
 
-type FloatingBubble = Bubble & { vx: number; vy: number; home: number; life: number; age: number; buoyancy: number; size: number }
+type FloatingBubble = Bubble & { vx: number; vy: number; home: number; life: number; age: number; buoyancy: number; size: number; delay: number }
 type Pop = { x: number; y: number; radius: number; age: number; droplets: { angle: number; speed: number; life: number }[] }
 
 export function createBubbleField() {
@@ -22,23 +23,27 @@ export function createBubbleField() {
   let count = 0
 
   function spawn(index: number, initial: boolean): FloatingBubble {
-    const depth = .17 + random() * .83
+    const hero = index < 3
+    const depth = hero ? .78 + random() * .22 : .10 + random() * .62
     const bank = index % 2 === 0 ? 0 : 1
-    const home = bank === 0 ? .085 + .188 * random() : .735 + .184 * random()
-    const life = 11 + random() * 17
+    const home = hero ? [.18, .83, .045][index] : bank === 0 ? .06 + .233 * random() : .724 + .234 * random()
+    const life = hero ? 28 + random() * 20 : 12 + random() * 23
     const slot = (Math.floor(index / 2) * 5 % 9 + (bank ? .5 : 0)) / 9
+    const entry = hero ? [.31, .66, .86][index] : .085 + slot * .79 + random() * .079
     return {
-      x: home, y: initial ? .105 + slot * .77 + random() * .092 : 1.045 + random() * .12,
-      vx: (random() - .5) * .038, vy: -.019 - random() * .029, home,
-      radius: 0, alpha: 0, depth, size: .37 + depth ** 1.6 * .64,
-      seed: 400 * random(), wobble: 0, life, age: initial ? 1.6 + life * random() * .53 : -random() * 5.2,
-      buoyancy: .018 + (.014 + random() * .036) * depth,
+      x: home, y: initial ? entry : hero ? .94 + random() * .12 : 1.025 + random() * .12,
+      vx: (random() - .5) * .031, vy: -.013 - random() * .018, home,
+      radius: 0, alpha: 0, depth, size: hero ? [1, .84, .73][index] : .12 + depth ** 1.4 * .67,
+      seed: 400 * random(), wobble: 0, lift: 0, life,
+      age: initial ? 3 + life * random() * .36 : -random() * (hero ? 1.7 : 4.5),
+      delay: hero ? [.21, .36, .46][index] : .025 + random() * .26,
+      buoyancy: hero ? .014 + random() * .012 : .022 + random() * .031,
     }
   }
 
-  function step(dt: number, time: number, view: Viewport, pointer: PointerField) {
+  function step(dt: number, time: number, view: Viewport, pointer: PointerField, formation: number, leaving: boolean) {
     const { width, height } = view
-    const desired = width < 550 ? 9 : 15
+    const desired = width < 550 ? 11 : 17
     while (bubbles.length < desired) bubbles.push(spawn(bubbles.length, true))
     count = desired
 
@@ -52,16 +57,21 @@ export function createBubbleField() {
       const eddy = (noise(b.seed * 3.4 + time * .74) - .5) * .016
       const restoring = (b.home - b.x) * .38
       const dx = (b.x - pointer.x) * width
-      const dy = (b.y - pointer.y) * height
+      const dy = (b.y + b.lift - pointer.y) * height
       const distance = Math.hypot(dx, dy)
       const force = pointer.active && distance < 135 ? ((1 - distance / 135) ** 2 * pointer.strength) / Math.max(6, distance) : 0
       b.vx = approach(b.vx, gust + restoring + dx * force * .17, 2.1 + b.depth, dt)
       b.vy = approach(b.vy, -b.buoyancy + eddy + dy * force * .1, 1.6 + b.depth, dt)
       b.x += b.vx * dt
       b.y += b.vy * dt
-      b.radius = Math.min(width * .096, height * .076, 64) * b.size * (width < 550 ? 1 : .87)
-      b.alpha = fadeEdges(b.age, b.life, 1.55, 2.8) * (.54 + b.depth * .44)
-      b.wobble = (noise(b.seed * 2.13 + time * .65) - .5) * .15
+      const detach = Math.min(1, Math.max(0, (formation - b.delay) / (1 - b.delay)))
+      const formed = detach * detach * (3 - 2 * detach)
+      const growing = Math.min(1, b.age / (i < 3 ? 3.1 : 1.9))
+      b.radius = Math.min(width * (width < 550 ? .204 : .133), height * .171, 184)
+        * b.size * (leaving ? .86 + .14 * formed : .07 + .93 * Math.sqrt(formed)) * (.34 + .66 * Math.sqrt(growing))
+      b.lift = (1 - formed) * (leaving ? -.46 - b.depth * .22 : .13 + b.depth * .21)
+      b.alpha = fadeEdges(b.age, b.life, 2.1, 3.5) * (.58 + b.depth * .40) * Math.min(1, formed * 2.7)
+      b.wobble = (noise(b.seed * 2.13 + time * .71) - .5) * .14
     }
 
     for (let i = pops.length - 1; i >= 0; i--) {
@@ -77,7 +87,7 @@ export function createBubbleField() {
       const b = bubbles[i]
       if (b.alpha < .27 || b.depth <= depth) continue
       const dx = (b.x - x) * view.width
-      const dy = (b.y - y) * view.height
+      const dy = (b.y + b.lift - y) * view.height
       if (dx * dx + dy * dy <= (b.radius + 4) ** 2) {
         best = i
         depth = b.depth
@@ -91,10 +101,10 @@ export function createBubbleField() {
     if (!b || b.alpha < .27) return
     if (pops.length >= 5) pops.shift()
     pops.push({
-      x: b.x, y: b.y, radius: b.radius, age: 0,
-      droplets: Array.from({ length: 9 }, (_, i) => ({
-        angle: i * Math.PI * 2 / 9 + (random() - .5) * .43,
-        speed: 17 + random() * 68, life: .29 + random() * .62,
+      x: b.x, y: b.y + b.lift, radius: b.radius, age: 0,
+      droplets: Array.from({ length: 15 }, (_, i) => ({
+        angle: i * Math.PI * 2 / 15 + (random() - .5) * .43,
+        speed: 21 + random() * (30 + b.radius * .81), life: .29 + random() * .62,
       })),
     })
     b.alpha = 0
@@ -140,7 +150,7 @@ export function drawFlatBubbles(
     if (b.alpha < .025) continue
     const { radius: r } = b
     const x = b.x * view.width
-    const y = b.y * view.height
+    const y = (b.y + b.lift) * view.height
     const hue = (b.seed * 2.1 + 18 * time) % 360
     const rim = ctx.createConicGradient(time * .17 + b.seed, x, y)
     for (let band = 0; band <= 6; band++) {

@@ -1,7 +1,7 @@
 import { memo, useId, useLayoutEffect, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { eras } from '../../data/eras'
-import { artworkUrl } from '../../data/eraArtwork'
+import { artworkReplacement, artworkUrl } from '../../data/eraArtwork'
 import type { ArtworkPlacement } from '../../data/eraArtwork'
 import type { ArtPose } from '../../data/choreography'
 import { ambientArtwork, paintArtwork } from './artMotion'
@@ -33,9 +33,8 @@ export const Artwork = memo(function Artwork({ index, placement, foreground, reg
   const sheen = useRef<HTMLDivElement>(null)
   const src = artworkUrl(index, placement)
   const maskId = 'ivy-' + useId().replace(/[^a-zA-Z0-9_-]/g, '')
-  // The two experimental hero layers are drawn by the renderer. Their
-  // painted counterparts remain available as a still or WebGL fallback.
   const stage = eras[index].id
+  const replacement = artworkReplacement(placement.file)
   const procedural = stage === 'midnights' || stage === 'lover' || (stage === '1989' && placement.ambient !== 'sway')
   const ivy = placement.entrance === 'ivy'
   const vinePath = placement.file === 'trailing-ivy'
@@ -52,7 +51,7 @@ export const Artwork = memo(function Artwork({ index, placement, foreground, reg
       if (!procedural && playing && !wasPlaying) {
         loop ??= ambientArtwork(movement, sheen.current, placement)
         loop.play()
-      } else if (!playing && wasPlaying) loop?.pause(0)
+      } else if (!playing && wasPlaying) loop?.pause()
       wasPlaying = playing
     })
     return () => {
@@ -63,7 +62,7 @@ export const Artwork = memo(function Artwork({ index, placement, foreground, reg
 
   return (
     <div className="artwork" data-depth={placement.depth} data-anchor={placement.anchor}
-      data-art={placement.file} style={placementStyle(placement)}>
+      data-art={placement.file} data-replacement={replacement} style={placementStyle(placement)}>
       <div className="artwork__staging" data-overlap={foreground ? placement.mask : undefined}>
         <div className="artwork__entrance" data-entrance={placement.entrance} ref={entrance}>
           {ivy && (

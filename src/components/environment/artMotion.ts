@@ -48,11 +48,12 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
       scale = mix(.62, 1, amount) * (1 - Math.sin(amount * Math.PI * 7) ** 2 * arc * .066)
       break
     case 'dragon':
-      x = away * (enter ? -102 : 100) + arc * (enter ? 8 : 13)
-      y = away * (enter ? 31 : -62) - arc * (enter ? 17 : 6)
-      turn = facing * away * 17 - arc * 6
-      scale = mix(enter ? .76 : .39, 1, amount)
-      opacity = smooth(0, .12, amount)
+      x = away * (enter ? -15 : 22) + arc * (enter ? 3 : 7)
+      y = away * (enter ? 12 : -24) - arc * 6
+      turn = facing * away * 8 - arc * 2
+      scale = mix(enter ? .92 : .79, 1, amount)
+      iris = mix(4, 113, amount)
+      opacity = smooth(.025, .43, amount)
       break
     case 'flight':
       x = side * away * (enter ? -58 : 75) + side * arc * 8
@@ -131,8 +132,11 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
       opacity = smooth(0, .13, amount)
       break
     case 'curtain':
-      // Relative to the panel, so the two hems meet on both desktop and phone.
-      element.style.setProperty('--curtain-travel', -side * away * (enter ? 81 : 91) + '%')
+      {
+        const follow = Math.sin(amount * Math.PI) * .89
+        element.style.setProperty('--curtain-travel', -side * away * (enter ? 81 : 91) + '%')
+        element.style.setProperty('--curtain-tug', (follow * side * (enter ? 1 : -.65)) + 'deg')
+      }
       opacity = smooth(0, .085, amount)
       break
   }
@@ -147,7 +151,7 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
     element.style.setProperty('--vine-draw', String(amount))
     element.style.setProperty('--vine-finish', String(smooth(.86, 1, amount)))
   }
-  if (['ink', 'paper', 'typewriter'].includes(placement.entrance)) element.style.setProperty('--iris', iris + '%')
+  if (['dragon', 'ink', 'paper', 'typewriter'].includes(placement.entrance)) element.style.setProperty('--iris', iris + '%')
   if (placement.highlight === 'silver' && placement.entrance === 'coil') {
     element.style.setProperty('--landing-sheen', String((1 - smooth(.9, 1, amount)) * smooth(.68, .9, amount) * .42))
     element.style.setProperty('--landing-sheen-x', mix(22, 82, amount) + '%')
@@ -202,7 +206,10 @@ export function ambientArtwork(ambient: HTMLElement, sheen: HTMLElement | null, 
       ambientLoop.to(ambient, { ...base, x: 16 * side, y: -18, rotation: 7 * side, duration: 8.4 + delay * 4 }, 0)
       break
     case 'feather':
-      ambientLoop.to(ambient, { ...base, x: 18 * side, y: 25, rotation: 17 * side, duration: 7.1 + delay * 3 }, 0)
+      ambientLoop.to(ambient, {
+        ...base, x: 16 * side, y: 21, rotation: 11 * side, rotationY: side * 14,
+        skewX: side * 2.8, scaleY: .972, duration: 7.1 + delay * 5.4,
+      }, 0)
       break
   }
 

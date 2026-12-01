@@ -153,7 +153,8 @@ export function Environment({ motion, reduced }: { motion: ClockMotion; reduced:
       const stars = from === initialEraIndex
         ? 1 - (to === from ? 0 : smooth(0, .44, frame.progress))
         : to === initialEraIndex ? smooth(.49, 1, frame.progress) : 0
-      starMap?.style.setProperty('--constellation-draw', String(stars))
+      const drawn = frame.opening === undefined || reduced ? stars : smooth(.42, .91, frame.opening)
+      starMap?.style.setProperty('--constellation-draw', String(drawn))
 
       if (lastImpact === frame.impactAt) return
       lastImpact = frame.impactAt
@@ -167,8 +168,8 @@ export function Environment({ motion, reduced }: { motion: ClockMotion; reduced:
       pulse.dataset.impactEra = era.id
       pulse.style.setProperty('--impact-color', era.palette[3])
       landing = gsap.timeline()
-        .fromTo(pulse, { opacity: 0, scale: .93 }, { opacity: .54, scale: 1, duration: .17, ease: 'power2.out' })
-        .to(pulse, { opacity: 0, scale: 1.13, duration: era.id === 'showgirl' ? .93 : .74, ease: 'sine.out' })
+        .fromTo(pulse, { opacity: 0, scale: .97 }, { opacity: .39, scale: 1, duration: .26, ease: 'power2.out' })
+        .to(pulse, { opacity: 0, scale: 1.08, duration: era.id === 'showgirl' ? 1.18 : .79, ease: 'sine.out' })
     }
 
     renderFrame.current = paint

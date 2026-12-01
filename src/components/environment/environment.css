@@ -69,8 +69,9 @@
 
 .environment__scene[data-era='1989'] {
   background:
-    radial-gradient(ellipse at 75% 59%, #fff0d5 0%, #e9ebe1 26%, transparent 62%),
-    linear-gradient(159deg, #8eb7ce, #b8d9df 48%, #9ab2b8 79%, #a9ae9c);
+    radial-gradient(ellipse 63% 67% at 78% 44%, #fbf0d9 0%, #edf1e9 26%, transparent 87%),
+    radial-gradient(ellipse 68% 71% at 8% 11%, #6597b8, transparent 90%),
+    linear-gradient(151deg, #81afca, #bedce4 49%, #729aa9 100%);
 }
 
 .environment__scene[data-era='reputation'] {
@@ -83,9 +84,10 @@
 
 .environment__scene[data-era='lover'] {
   background:
-    radial-gradient(ellipse 61% 56% at 27% 56%, #f3c6cf 0%, #e2b5d7 42%, transparent 90%),
-    radial-gradient(ellipse at 85% 28%, #b2d8e9, transparent 65%),
-    linear-gradient(169deg, #b3accd 2%, #dfc6e4 52%, #ebbdc6 100%);
+    radial-gradient(ellipse 64% 56% at 42% 48%, #f7dbe5 2%, #eecde1 46%, transparent 95%),
+    radial-gradient(ellipse 61% 75% at 84% 19%, #a2bfdd 7%, #b5b7df 45%, transparent 95%),
+    radial-gradient(ellipse 67% 52% at 5% 82%, #ecc1bf, transparent 85%),
+    linear-gradient(156deg, #9b91b6, #dac1df 54%, #ddaec4);
 }
 
 .environment__scene[data-era='folklore'] {
@@ -269,13 +271,14 @@
 
 .artwork__vine-finish { opacity: var(--vine-finish, 1); }
 
-.artwork__entrance:is([data-entrance='ink'], [data-entrance='paper'], [data-entrance='typewriter']) {
+.artwork__entrance:is([data-entrance='dragon'], [data-entrance='ink'], [data-entrance='paper'], [data-entrance='typewriter']) {
   --iris: 110%;
   mask-image: radial-gradient(ellipse at 48% 56%, #000 var(--iris), transparent calc(var(--iris) + 26%));
 }
 
 .artwork__entrance[data-entrance='curtain'] {
-  transform: translateX(var(--curtain-travel, 0%));
+  transform: translateX(var(--curtain-travel, 0%)) skewX(var(--curtain-tug, 0deg));
+  transform-origin: 50% 3%;
 }
 
 .artwork[data-art='woodland-cabin'] .artwork__ambient::before {
@@ -536,6 +539,25 @@
 
 .experience--bubble-hover { cursor: pointer; }
 
-.experience[data-living-gpu='true'] :is([data-art='ornate-crescent-moon'], [data-art='ringed-planet']) {
+.experience[data-living-gpu='true'] [data-replacement='webgl'],
+.experience[data-living-gpu='true'][data-living-paper='true'] [data-replacement='paper'] {
   visibility: hidden;
+}
+
+.experience[data-opening='true'] :is(.environment__art, .environment__atmosphere, .environment__fluid, .environment__particles) {
+  opacity: calc(1 - var(--opening-dark, 1));
+}
+
+.experience[data-webgl-front='true'] .environment__fluid--webgl {
+  z-index: 3;
+  mask-image: radial-gradient(circle at var(--dial-x, 50%) var(--dial-y, 46%),
+    transparent calc(var(--dial-size, var(--clock-size)) * .424),
+    #000 calc(var(--dial-size, var(--clock-size)) * .499));
+}
+
+.artwork[data-art='silver-serpent'] .artwork__sheen[data-highlight='silver'] {
+  background: linear-gradient(113deg,
+    transparent calc(var(--sheen-x) - 17%), #58a88275 calc(var(--sheen-x) - 5%),
+    #dcf7e7 var(--sheen-x), #98cbb3a6 calc(var(--sheen-x) + 4%),
+    transparent calc(var(--sheen-x) + 13%));
 }

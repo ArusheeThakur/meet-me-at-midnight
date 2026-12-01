@@ -16,6 +16,7 @@ const bodyFragment = `
   uniform float uKind;
   uniform float uTime;
   uniform float uVisibility;
+  uniform float uDawn;
   varying vec3 vNormal;
   varying vec3 vSphere;
   float hash(vec3 p) { return fract(sin(dot(p,vec3(127.1,311.7,43.9)))*43758.5453); }
@@ -47,7 +48,7 @@ const bodyFragment = `
       vec3 mineral=mix(vec3(.33,.265,.38),vec3(.89,.82,.72),clamp(stone+.08,0.,1.));
       vec3 pale = mineral*(.22+max(0.,lit)*.83) + vec3(.41,.29,.14)*limbLight;
       vec3 glass = vec3(.14,.118,.25) + mineral*.14;
-      float glow=smoothstep(-.07,.24,lit);
+      float glow=smoothstep(-.07,.24,lit-.43*(1.-uDawn));
       gl_FragColor=vec4(mix(glass,pale+vec3(.25,.20,.13)*glow,glow),uVisibility*(.1+.9*glow));
     } else {
       float light=max(0.,dot(n,normalize(vec3(-.68,.56,.61))));
@@ -56,8 +57,9 @@ const bodyFragment = `
       float wisps=noise(p*vec3(14.,46.,14.)+vec3(uTime*.06,0.,0.));
       vec3 gas=mix(vec3(.245,.198,.375),vec3(.71,.56,.57),clamp(belts*.7+winds*.25+wisps*.23,0.,1.));
       vec3 rim = vec3(.89,.72,.60) * limb * light *.39;
-      vec3 color=gas*(.29+.92*light)+rim + fine*.027;
-      gl_FragColor=vec4(color,uVisibility);
+      float daybreak=smoothstep(-.08,.53,light-.37*(1.-uDawn));
+      vec3 color=gas*(.22+(.18+.74*daybreak)*light)+rim + fine*.027;
+      gl_FragColor=vec4(color,uVisibility*(.42+.58*daybreak));
     }
   }
 `
@@ -97,7 +99,9 @@ export function createCelestial() {
   const geometry = new SphereGeometry(1,52,36)
   const palette = (kind: number) => new ShaderMaterial({
     vertexShader: planetVertex, fragmentShader: bodyFragment, transparent: true,
-    depthWrite: kind === 1, uniforms: { uKind: { value: kind }, uTime: { value: 0 }, uVisibility: { value: 0 } },
+    depthWrite: kind === 1, uniforms: {
+      uKind: { value: kind }, uTime: { value: 0 }, uVisibility: { value: 0 }, uDawn: { value: 1 },
+    },
   })
   const moonMaterial = palette(0)
   const planetMaterial = palette(1)
@@ -121,20 +125,24 @@ export function createCelestial() {
     if (!pose || !group.visible) return
     const { width, height } = view
     const small = width < 650
-    const travel = 1 - pose.progress
-    const sweep = Math.sin(pose.progress*Math.PI)
+    const moonArrival = pose.progress ** 1.09
+    const planetArrival = pose.progress ** (pose.action === 'exit' ? .83 : 1.33)
+    const moonTravel = 1 - moonArrival
+    const planetTravel = 1 - planetArrival
+    const moonSweep = Math.sin(moonArrival*Math.PI)
+    const planetSweep = Math.sin(planetArrival*Math.PI)
     const direction = pose.action === 'exit' ? -1 : 1
     const dx = (pointer.x-.5) * pointer.strength
     const dy = (pointer.y-.5) * pointer.strength
 
-    const moonOrbit = time*.115+.74
-    const planetOrbit = time*.084+2.3
-    const moonSize = Math.min(width*(small ? .164 : .105),height*.229)*(1-travel*.24)
-    const planetSize = Math.min(width*(small ? .119 : .074),height*.164)*(1-travel*.28)
-    const left = (small ? .145 : .184) + .021*Math.cos(moonOrbit) + dx*.018 + direction*travel*.222 - sweep*.023
-    const right = (small ? .846 : .812) + .019*Math.cos(planetOrbit) + dx*.026 - direction*travel*.248 + sweep*.026
-    const moonY = (small ? .745 : .565) + .022*Math.sin(moonOrbit) + dy*.013 - travel*.121 + .061*sweep
-    const globeY = (small ? .727 : .696) + .018*Math.sin(planetOrbit) + dy*.019 - travel*.104 + .049*sweep
+    const moonOrbit = time*.080+.74+moonTravel*direction*.9
+    const planetOrbit = time*.057+2.3-planetTravel*direction*.81
+    const moonSize = Math.min(width*(small ? .164 : .105),height*.229)*(1-moonTravel*.17)
+    const planetSize = Math.min(width*(small ? .119 : .074),height*.164)*(1-planetTravel*.27)
+    const left = (small ? .145 : .184) + .021*Math.cos(moonOrbit) + dx*.018 + direction*moonTravel*.285 - moonSweep*.045
+    const right = (small ? .846 : .812) + .019*Math.cos(planetOrbit) + dx*.026 - direction*planetTravel*.29 + planetSweep*.043
+    const moonY = (small ? .745 : .565) + .022*Math.sin(moonOrbit) + dy*.013 - moonTravel*.18 + .089*moonSweep
+    const globeY = (small ? .727 : .696) + .018*Math.sin(planetOrbit) + dy*.019 - planetTravel*.14 + .074*planetSweep
     moon.position.set(left*width,moonY*height,12+2*Math.sin(moonOrbit))
     moon.scale.setScalar(moonSize)
     moon.rotation.set(.04,.2+time*.024,-.19)
@@ -142,10 +150,12 @@ export function createCelestial() {
     planet.scale.setScalar(planetSize)
     planet.rotation.set(.20+.07*noise(time*.17+18),-.06,.275+.074*noise(time*.13+5))
     globe.rotation.y = time*.052
-    for (const material of [moonMaterial,planetMaterial,ringMaterial]) {
-      material.uniforms.uVisibility.value = pose.opacity
-      material.uniforms.uTime.value = time
-    }
+    moonMaterial.uniforms.uDawn.value = moonArrival
+    planetMaterial.uniforms.uDawn.value = planetArrival
+    moonMaterial.uniforms.uVisibility.value = pose.opacity * Math.min(1, moonArrival * 1.54)
+    planetMaterial.uniforms.uVisibility.value = pose.opacity * Math.min(1, planetArrival * 1.44)
+    ringMaterial.uniforms.uVisibility.value = pose.opacity * planetArrival ** 1.6
+    for (const material of [moonMaterial,planetMaterial,ringMaterial]) material.uniforms.uTime.value = time
   }
 
   return {
