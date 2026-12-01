@@ -51,9 +51,13 @@ export const atmosphereFragment = `
     }
 
     if (era==2.) {
-      float veil=gaussian(uv.y-.46-.20*sin(uv.x*5.4+t*.12),.19);
-      float lace=pow(mist,1.64)*veil;
-      return vec4(mix(vec3(.31,.18,.57),vec3(.74,.49,.86),mist),lace*.72+low*mist*.081);
+      float gardenLight=gaussian(uv.x-.51,.30)*gaussian(uv.y-.32,.24);
+      float veil=gaussian(uv.y-.30-.072*sin(uv.x*5.1+t*.12),.122+mist*.085);
+      float lace=pow(mist,1.55)*veil*(.68+.32*grainField(q*1.46+t*.10));
+      const vec3 plum=vec3(.32,.18,.49);
+      vec3 glow=mix(vec3(.57,.38,.69),vec3(1.,.77,.63),gardenLight*.76+.21*mist);
+      float handoff=1.-smoothstep(.06,.87,presence);
+      return vec4(mix(plum,glow,.53+gardenLight*.42),lace*(.37+.37*handoff)+gardenLight*(.09+.075*mist));
     }
 
     if (era==3.) {

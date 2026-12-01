@@ -103,7 +103,7 @@ type ActTiming = {
 export const eraChoreography = {
   debut:         { exitEnd: .43, enterStart: .55, cover: 'pollen',   coverStrength: .76, impact: 'glow' },
   fearless:      { exitEnd: .45, enterStart: .54, cover: 'gold',     coverStrength: .94, impact: 'glow' },
-  'speak-now':   { exitEnd: .46, enterStart: .51, cover: 'amethyst', coverStrength: .87, impact: 'flash' },
+  'speak-now':   { exitEnd: .46, enterStart: .51, cover: 'amethyst', coverStrength: .87, impact: 'halo' },
   red:           { exitEnd: .46, enterStart: .54, cover: 'gust',     coverStrength: .90, impact: 'focus' },
   '1989':        { exitEnd: .44, enterStart: .52, cover: 'surf',     coverStrength: .96, impact: 'flash' },
   reputation:    { exitEnd: .44, enterStart: .53, cover: 'smoke',    coverStrength: .99, impact: 'focus' },

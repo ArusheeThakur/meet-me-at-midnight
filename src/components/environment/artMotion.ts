@@ -15,6 +15,11 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
     element.style.setProperty('--woodland-tone', String(smooth(.045, .69, amount)))
     return
   }
+  if (placement.file === 'wisteria-garden') {
+    element.style.setProperty('--garden-clearing', String(smooth(enter ? .13 : .06, .93, amount)))
+    element.style.setProperty('--garden-opacity', String(smooth(.08, .73, amount)))
+    return
+  }
   const away = 1 - amount
   const arc = Math.sin(amount * Math.PI)
   const visible = smooth(0, .22, amount)
@@ -52,14 +57,6 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
       y = away * (enter ? 14 : -48) - arc * 12
       turn = facing * away * 32 + arc * 9
       scale = mix(.62, 1, amount) * (1 - Math.sin(amount * Math.PI * 7) ** 2 * arc * .066)
-      break
-    case 'dragon':
-      x = away * (enter ? -15 : 22) + arc * (enter ? 3 : 7)
-      y = away * (enter ? 12 : -24) - arc * 6
-      turn = facing * away * 8 - arc * 2
-      scale = mix(enter ? .92 : .79, 1, amount)
-      iris = mix(4, 113, amount)
-      opacity = smooth(.025, .43, amount)
       break
     case 'flight':
       x = side * away * (enter ? -58 : 75) + side * arc * 8
@@ -157,7 +154,7 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
     element.style.setProperty('--vine-draw', String(amount))
     element.style.setProperty('--vine-finish', String(smooth(.86, 1, amount)))
   }
-  if (['dragon', 'ink', 'paper', 'typewriter'].includes(placement.entrance)) element.style.setProperty('--iris', iris + '%')
+  if (['ink', 'paper', 'typewriter'].includes(placement.entrance)) element.style.setProperty('--iris', iris + '%')
   if (placement.highlight === 'silver' && placement.entrance === 'coil') {
     element.style.setProperty('--landing-sheen', String((1 - smooth(.9, 1, amount)) * smooth(.68, .9, amount) * .42))
     element.style.setProperty('--landing-sheen-x', mix(22, 82, amount) + '%')

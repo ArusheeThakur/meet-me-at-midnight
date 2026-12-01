@@ -10,6 +10,8 @@ import { createEvermoreWoodland } from './evermoreWoodland'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
+import { createSpeakNowFireworks } from './speakNowFireworks'
+import { createSpeakNowGarden } from './speakNowGarden'
 import { createSpecularObjects } from './specularObjects'
 import type { StageFrame } from './stageFrame'
 import { createStageParticles } from './stageParticles'
@@ -85,6 +87,8 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   let slowFrames = 0
   let steadyFrames = 0
   let woodland: ReturnType<typeof createEvermoreWoodland> | undefined
+  let garden: ReturnType<typeof createSpeakNowGarden> | undefined
+  let fireworks: ReturnType<typeof createSpeakNowFireworks> | undefined
 
   function resizeRenderer() {
     const mobile = view.width < 680
@@ -132,6 +136,13 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     celestial.paint(frame.celestial,view,time,pointer)
     paintBubbles(frame)
     for (const effect of stages) effect.paint(stage)
+    if (stage.era === 2 && !garden) {
+      garden = createSpeakNowGarden()
+      fireworks = createSpeakNowFireworks()
+      scene.add(garden.group,fireworks.group)
+    }
+    garden?.paint(stage)
+    fireworks?.paint(stage)
     if (stage.era === 8 && !woodland) {
       woodland = createEvermoreWoodland()
       scene.add(woodland.group)
@@ -171,6 +182,8 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       bubbles.dispose()
       celestial.dispose()
       for (const effect of stages) effect.dispose()
+      garden?.dispose()
+      fireworks?.dispose()
       woodland?.dispose()
       particles.dispose()
       renderer.dispose()

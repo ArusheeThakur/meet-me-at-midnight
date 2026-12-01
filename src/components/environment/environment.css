@@ -52,11 +52,11 @@
 }
 
 .environment__scene[data-era='speak-now'] {
-  --sky-top: #211334;
-  --sky-light: #77598c;
-  --sky-bloom: #46305e;
-  --sky-foot: #1a1630;
-  --sky-location: 64% 42%;
+  --sky-top: #1d112b;
+  --sky-light: #ad7896;
+  --sky-bloom: #573561;
+  --sky-foot: #241725;
+  --sky-location: 50% 66%;
 }
 
 .environment__scene[data-era='red'] {
@@ -188,6 +188,31 @@
 .artwork[data-depth='middle'] { z-index: 1; }
 .artwork[data-depth='foreground'] { z-index: 2; }
 
+[data-art-era='speak-now'] [data-art='wisteria-garden'] {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+[data-art-era='speak-now'] [data-art='wisteria-garden'] :is(.artwork__staging, .artwork__entrance, .artwork__ambient) {
+  width: 100%;
+  height: 100%;
+}
+
+[data-art-era='speak-now'] [data-art='wisteria-garden'] .artwork__entrance {
+  opacity: var(--garden-opacity, 0);
+  mask-image: radial-gradient(ellipse 79% 94% at 50% 67%,
+    #000 calc(-27% + 176% * var(--garden-clearing, 0)),
+    transparent calc(13% + 176% * var(--garden-clearing, 0)));
+}
+
+[data-art-era='speak-now'] [data-art='wisteria-garden'] img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 51%;
+}
+
 [data-art-era='evermore'] .artwork[data-art='golden-woodland'] {
   inset: 0;
   width: 100%;
@@ -310,7 +335,7 @@
 
 .artwork__vine-finish { opacity: var(--vine-finish, 1); }
 
-.artwork__entrance:is([data-entrance='dragon'], [data-entrance='ink'], [data-entrance='paper'], [data-entrance='typewriter']) {
+.artwork__entrance:is([data-entrance='ink'], [data-entrance='paper'], [data-entrance='typewriter']) {
   --iris: 110%;
   mask-image: radial-gradient(ellipse at 48% 56%, #000 var(--iris), transparent calc(var(--iris) + 26%));
 }
@@ -363,7 +388,7 @@
 
 .environment__atmosphere-layer[data-air='debut'] { --light: #fee7a24d; --fog: #c8c6a42a; }
 .environment__atmosphere-layer[data-air='fearless'] { --light: #ffe5a183; --fog: #fff1bf29; --veil: #34221932; }
-.environment__atmosphere-layer[data-air='speak-now'] { --light: #d5a8fd62; --fog: #c5a3e341; --veil: #14111e5e; }
+.environment__atmosphere-layer[data-air='speak-now'] { --light: #ffd3b555; --fog: #b993d54f; --veil: #21112e30; }
 .environment__atmosphere-layer[data-air='red'] { --light: #ef9a564e; --fog: #e28a5433; }
 .environment__atmosphere-layer[data-air='1989'] { --light: #fff6dc91; --fog: #fbf3dd3a; --veil: #eff6ed40; }
 .environment__atmosphere-layer[data-air='reputation'] { --light: #8aac9b47; --fog: #96acaa48; --veil: #050e123f; }

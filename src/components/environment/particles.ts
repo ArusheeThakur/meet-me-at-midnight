@@ -117,18 +117,36 @@ function skyEvents(
   }
 
   if (id === 'speak-now') {
-    const inEntrance = entranceAge !== undefined && entranceAge < 2.55
-    const cycle = Math.floor((age + 4) / 8.5)
-    const step = inEntrance ? (entranceAge - .49) / 1.91 : (age + 4) % 8.5 / 2.45
-    if (step <= 0 || step >= 1) return
-    const x = w * (inEntrance || cycle % 2 === 0 ? .18 : .847)
-    const y = h * (cycle % 2 === 0 ? .32 : .25)
-    ctx.fillStyle = '#f5d6fa'
-    ctx.globalAlpha = Math.sin(step * Math.PI) * (1 - step) * opacity
-    for (let i = 0; i < 29; i++) {
-      const angle = i * Math.PI * 2 / 29
-      const r = (21 + (i % 5) * 10) * step
-      dot(ctx, x + Math.cos(angle) * r, y + Math.sin(angle) * r + 8 * step ** 2, i % 4 === 0 ? 1.32 : .76)
+    const inEntrance = entranceAge !== undefined && entranceAge < 2.65
+    const cycle = Math.floor((age + 3.1) / 9.8)
+    const step = inEntrance ? entranceAge + .085 : (age + 3.1) % 9.8 - .89
+    if (step <= 0 || step >= 2.58) return
+    const phone = w < 650
+    const right = inEntrance || cycle % 2 !== 0
+    const x = w * (right ? phone ? .65 : .744 : phone ? .34 : .272)
+    const y = h * (phone ? .131 : right ? .255 : .214)
+    const size = Math.min(w, h) * .165
+    const front = 1 - Math.exp(-step * 1.41)
+    const tail = 1 - Math.exp(-Math.max(0, step - .43) * 1.41)
+    const dust = Math.min(1, step / .31) * Math.max(0, (1 - step / 2.58) ** 1.54)
+    for (let i = 0; i < (phone ? 38 : 57); i++) {
+      const angle = i * 2.39996
+      const lobe = .73 + .27 * Math.cos(angle * (right ? 6 : 3))
+      const r = size * lobe * (.62 + (i * 11 % 17) / 17 * .63)
+      const gravity = size * (right ? .16 : .30)
+      const oldTime = Math.max(0, step - .43)
+      const ax = x + Math.cos(angle)*r*tail
+      const ay = y + Math.sin(angle)*r*tail + oldTime*oldTime*gravity
+      const bx = x + Math.cos(angle)*r*front
+      const by = y + Math.sin(angle)*r*front + step*step*gravity
+      ctx.globalAlpha = dust * opacity * (.48 + (i % 5)*.11)
+      ctx.strokeStyle = ctx.fillStyle = ['#e6bef1','#ffe5ad','#d9b9fb','#f2c2d7'][i % 4]
+      ctx.lineWidth = i % 7 === 0 ? 1.23 : .7
+      ctx.beginPath()
+      ctx.moveTo(ax,ay)
+      ctx.quadraticCurveTo(ax+(bx-ax)*.68,ay+(by-ay)*.32,bx,by)
+      ctx.stroke()
+      dot(ctx,bx,by,i%6===0?1.58:.76)
     }
   }
 }
@@ -242,14 +260,17 @@ export function drawActParticles(
   const count = w < 600 ? 17 : 33
   switch (era) {
     case 'speak-now': {
-      const x = w * (.61 + (1 - amount) * (ahead ? -1.02 : 1) + arc * .08)
-      const y = h * (.36 + (1 - amount) * (ahead ? .31 : -.62) - arc * .17)
-      ctx.fillStyle = '#eac7fc'
-      for (const p of particles.slice(0, count)) {
-        const spread = .33 * p.x * w
-        ctx.globalAlpha = arc * p.opacity * (1 - p.x) * .85
-        const trailY = y + (p.y - .5) * h * (.04 + .16 * p.x) + spread * .17
-        dot(ctx, x - spread, trailY, .45 + p.size * (1.25 - p.x * .6))
+      if (!ahead) break
+      const phone=w<650
+      const top=phone?.135:.257
+      ctx.fillStyle='#ffdda1'
+      for(let i=0;i<17;i++) {
+        const t=Math.max(0,amount-i*.018)
+        if(t<=.012) break
+        const x=w*(.64+(phone?.03:.104)*t+.057*Math.sin(t*Math.PI))
+        const y=h*(.43+(top-.43)*t*t+.034*Math.sin(t*4.2))
+        ctx.globalAlpha=(1-i/17)*Math.min(1,amount*3.1)*.74
+        dot(ctx,x,y,1.05+(1-i/17)*.76)
       }
       break
     }

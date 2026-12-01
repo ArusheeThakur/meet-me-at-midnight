@@ -6,13 +6,13 @@ import type { StageFrame } from './stageFrame'
 const dustVertex = `
   attribute vec4 mote;
   uniform float uTime,uEra,uForm,uSurge,uDensity,uImpact,uLeaving;
-  uniform vec2 uSize,uPointer;
+  uniform vec2 uPointer;
   varying float vAlpha,vKind,vSeed,vAngle;
   varying vec3 vPigment;
   ${fieldNoise}
   void main() {
     float a=mote.x,b=mote.y,c=mote.z,id=mote.w;
-    float t=uTime, aspect=uSize.x/uSize.y;
+    float t=uTime;
     float cycle=fract(a+t*(.036+b*.027));
     float beat=valueNoise(vec2(t*(.57+c*.8),a*61.55));
     float sway=valueNoise(vec2(t*.24+b*21.,a*61.82))-.5;
@@ -44,17 +44,12 @@ const dustVertex = `
         opacity=pow(1.-cycle,2.4)*.42;angle=0.;
       }
     } else if(uEra==2.) {
-      float cluster=floor(id/24.);
-      float show=fract(cluster*.273+t*(.102+cluster*.011));
-      float az=a*6.283+cluster;
-      float scatter=show*.24*(.49+b*.78);
-      float orbit=.55+.5*b;
-      x=.5+(.27+.11*orbit)*cos(cluster*2.83+.62)+cos(az)*scatter/aspect+sway*.02;
-      y=.59+.22*sin(cluster*2.83+.62)+sin(az)*scatter-show*show*.093;
-      radius=2.+b*8.+pulse*2.;
-      kind=1.;
-      opacity=pow(1.-show,2.5)*smoothstep(0.,.07,show)*(.51+.49*pulse);
-      tint=mix(vec3(.75,.48,.97),vec3(1.,.84,1.),a);
+      x=.025+b*.92+sway*.12+uPointer.x*.024;
+      y=.09+pow(c,1.83)*.59+.13*cycle;
+      radius=2.+b*4.9+c*2.;
+      kind=mod(id,9.)<.5?1.:0.;
+      opacity*=pulse*(.27+.45*(1.-abs(.5-x)));
+      tint=mix(vec3(.78,.58,.88),vec3(1.,.88,.68),a);
     } else if(uEra==3.) {
       x=.09+b*.88+cycle*.22+sway*.092;
       y=.15+c*.56+.13*sin(cycle*9.1+a*27.);
@@ -155,7 +150,7 @@ const dustFragment = `
   }
 `
 
-const budgets = [94,106,96,62,74,53,74,83,62,0,45,81]
+const budgets = [94,106,58,62,74,53,74,83,62,0,45,81]
 
 export function createStageParticles() {
   const geometry = new BufferGeometry()
@@ -169,7 +164,7 @@ export function createStageParticles() {
     vertexShader:dustVertex,fragmentShader:dustFragment,depthWrite:false,depthTest:false,transparent:true,
     uniforms:{
       uTime:{value:0},uEra:{value:0},uForm:{value:0},uSurge:{value:0},uDensity:{value:1},uImpact:{value:0},
-      uLeaving:{value:0},uSize:{value:new Vector2(1,1)},uPointer:{value:new Vector2()},
+      uLeaving:{value:0},uPointer:{value:new Vector2()},
     },
   })
   const points = new Points(geometry,material)
@@ -189,7 +184,6 @@ export function createStageParticles() {
     uniforms.uImpact.value=Math.max(0,1-impactAge*.48)
     uniforms.uLeaving.value=leaving?1:0
     uniforms.uDensity.value=density
-    uniforms.uSize.value.set(view.width,view.height)
     uniforms.uPointer.value.set((pointer.x-.5)*pointer.strength,(.5-pointer.y)*pointer.strength)
   }
 

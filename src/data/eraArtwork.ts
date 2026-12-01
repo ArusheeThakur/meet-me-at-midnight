@@ -1,7 +1,7 @@
 import { eras } from './eras'
 
 export type Depth = 'distance' | 'middle' | 'foreground'
-export type Entrance = 'bloom' | 'grow' | 'horse' | 'flight' | 'butterfly' | 'dragon' | 'fabric' | 'coil' | 'ivy' | 'part' | 'descend' | 'orbit' | 'bubble' | 'ink' | 'curtain' | 'paper' | 'wave' | 'mist' | 'typewriter'
+export type Entrance = 'bloom' | 'grow' | 'horse' | 'flight' | 'butterfly' | 'fabric' | 'coil' | 'ivy' | 'part' | 'descend' | 'orbit' | 'bubble' | 'ink' | 'curtain' | 'paper' | 'wave' | 'mist' | 'typewriter'
 export type Ambient = 'still' | 'sway' | 'butterfly' | 'firefly' | 'horse' | 'flight' | 'fabric' | 'tide' | 'cloud' | 'bubble' | 'mirror' | 'leaf' | 'orbit' | 'ink' | 'paper' | 'feather'
 
 type Framing = readonly [x: number, y: number, width: number]
@@ -59,7 +59,7 @@ export const eraArtwork = {
     place('golden-flower-garland', 'foreground', [87, 80, 37], [94, 79, 53], 'grow', 'sway', { rotation: -5, delay: .44 }),
   ],
   'speak-now': [
-    place('amethyst-dragon', 'middle', [51, 47, 85], [55, 32, 135], 'dragon', 'flight', { rotation: -6, delay: .12 }),
+    place('wisteria-garden', 'distance', [50, 50, 100], [50, 50, 100], 'mist', 'still', { parallax: 0 }),
   ],
   red: [
     place('crimson-silk-scarf', 'middle', [50, 50, 108], [54, 48, 176], 'fabric', 'fabric', { rotation: 9, mask: 'scarf', direction: -1, parallax: .30 }),

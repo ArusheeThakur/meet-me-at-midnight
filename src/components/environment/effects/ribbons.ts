@@ -25,11 +25,6 @@ const vertex = `
       p=vec3(.13+.68*s+.071*sin(turn),.203+.054*sin(turn-.64)+.018*cos(turn*2.02),
         .074*sin(turn*1.22));
       p.xy+=uPointer*.032+breeze*.017;
-    } else if (uKind==2.) {
-      float turn=angle*1.13+.83;
-      p=vec3(.5+cos(turn)*(.33+.11*s),.51+sin(turn+.48)*(.198+s*.15),
-        .095*sin(turn+.83));
-      p.xy+=breeze*.052;
     } else {
       float a=angle*.69+.68;
       p=vec3(.48+cos(a)*(.14+.46*s)+.20*s,.54+sin(a)*(.088+.22*s),
@@ -85,8 +80,7 @@ const fragment = `
       float tail=pow(.5+.5*sin(x*19.-uTime*.8+uStrand*4.2),3.);
       float core=gaussian(y-.5,.062+tail*.04);
       float plume=gaussian(y-.5,.236)*(.18+.78*tail)*(.40+.60*fiber);
-      vec3 color=uKind==2. ? mix(vec3(.58,.32,.89),vec3(.97,.77,1.),.32+core*.64)
-        : mix(vec3(.86,.51,.20),vec3(1.,.94,.65),.34+core*.60);
+      vec3 color=mix(vec3(.86,.51,.20),vec3(1.,.94,.65),.34+core*.60);
       float intensity=(core*.78+plume*.36)*edge*smoothstep(.02,.25,phase);
       float filament=uKind==8.? .28*(.72+.28*sin(x*9.1-uTime*.46)) : .76;
       gl_FragColor=vec4(color,intensity*filament);
@@ -94,7 +88,7 @@ const fragment = `
   }
 `
 
-const strands = new Map([[1,4], [2,4], [3,2], [8,1]])
+const strands = new Map([[1,4], [3,2], [8,1]])
 
 export function createRibbons() {
   const group = new Group()
