@@ -1,0 +1,144 @@
+import { eras } from './eras'
+
+export type Depth = 'distance' | 'middle' | 'foreground'
+export type Entrance = 'bloom' | 'grow' | 'horse' | 'flight' | 'butterfly' | 'dragon' | 'fabric' | 'coil' | 'ivy' | 'part' | 'descend' | 'orbit' | 'bubble' | 'ink' | 'curtain' | 'paper' | 'wave' | 'mist' | 'typewriter'
+export type Ambient = 'still' | 'sway' | 'butterfly' | 'firefly' | 'horse' | 'flight' | 'fabric' | 'tide' | 'cloud' | 'bubble' | 'mirror' | 'leaf' | 'orbit' | 'ink' | 'paper' | 'feather'
+
+type Framing = readonly [x: number, y: number, width: number]
+
+export type ArtworkPlacement = {
+  file: string
+  depth: Depth
+  desktop: Framing
+  mobile: Framing
+  entrance: Entrance
+  ambient: Ambient
+  rotation: number
+  parallax: number
+  opacity: number
+  blur: number
+  direction: 1 | -1
+  scaleX?: -1
+  mask?: 'scarf' | 'serpent'
+  anchor?: 'dial' | 'curtain'
+  highlight?: 'silver' | 'gem'
+  sourceFolder?: string
+  delay: number
+}
+
+type PlacementOptions = Partial<Omit<ArtworkPlacement, 'file' | 'depth' | 'desktop' | 'mobile' | 'entrance' | 'ambient'>>
+const parallaxByDepth: Record<Depth, number> = { distance: 0.19, middle: 0.48, foreground: 0.83 }
+
+function place(
+  file: string, depth: Depth, desktop: Framing, mobile: Framing,
+  entrance: Entrance, ambient: Ambient, options: PlacementOptions = {},
+): ArtworkPlacement {
+  return {
+    file, depth, desktop, mobile, entrance, ambient,
+    rotation: 0, parallax: parallaxByDepth[depth], opacity: 1, blur: 0, direction: 1, delay: 0,
+    ...options,
+  }
+}
+
+export const eraArtwork = {
+  debut: [
+    place('meadow-grasses', 'distance', [36, 100, 45], [43, 95, 91], 'grow', 'sway', { opacity: .73, blur: 1 }),
+    place('wildflower-bank-left', 'foreground', [8, 76, 37], [0, 79, 55], 'grow', 'sway', { direction: -1, delay: .16 }),
+    place('wildflower-bank-right', 'foreground', [93, 77, 35], [100, 82, 50], 'grow', 'sway', { delay: .28 }),
+    place('blue-green-butterfly', 'middle', [22, 38, 16], [16, 29, 24], 'butterfly', 'butterfly', { rotation: -13, direction: -1, delay: .39 }),
+    place('firefly-gold', 'foreground', [21, 77, 5], [16, 70, 10], 'bloom', 'firefly', { delay: .69 }),
+    place('firefly-amber', 'middle', [81, 35, 4], [88, 33, 9], 'bloom', 'firefly', { delay: .73, direction: -1 }),
+    place('firefly-lemon', 'foreground', [80, 72, 4.5], [83, 74, 11], 'bloom', 'firefly', { delay: .83 }),
+    place('firefly-cream', 'middle', [18, 51, 3.8], [11, 46, 7], 'bloom', 'firefly', { delay: .94, direction: -1 }),
+  ],
+  fearless: [
+    place('castle-in-golden-mist', 'distance', [80, 35, 37], [81, 22, 61], 'bloom', 'cloud', { opacity: .85, delay: .13 }),
+    place('gilded-bough', 'middle', [11, 24, 25], [6, 20, 41], 'grow', 'sway', { direction: -1, rotation: -17 }),
+    place('gold-scrollwork', 'distance', [51, 10, 17], [51, 13, 26], 'bloom', 'still', { opacity: .70, delay: .38 }),
+    place('white-horse', 'foreground', [19, 65, 34], [13, 65, 52], 'horse', 'horse', { rotation: -4, delay: .29 }),
+    place('golden-flower-garland', 'foreground', [87, 80, 37], [94, 79, 53], 'grow', 'sway', { rotation: -5, delay: .44 }),
+  ],
+  'speak-now': [
+    place('amethyst-dragon', 'middle', [51, 47, 85], [55, 32, 135], 'dragon', 'flight', { rotation: -6, delay: .12 }),
+  ],
+  red: [
+    place('crimson-silk-scarf', 'middle', [50, 50, 108], [54, 48, 176], 'fabric', 'fabric', { rotation: 9, mask: 'scarf', direction: -1, parallax: .30 }),
+    place('russet-maple-leaf', 'distance', [78, 24, 6], [85, 20, 12], 'orbit', 'leaf', {
+      sourceFolder: 'evermore', opacity: .77, rotation: -30, direction: -1, delay: .32, blur: .45,
+    }),
+    place('small-maple-leaf', 'foreground', [88, 83, 9.5], [91, 79, 15], 'orbit', 'leaf', {
+      sourceFolder: 'evermore', opacity: .82, rotation: 29, delay: .59,
+    }),
+  ],
+  '1989': [
+    place('breaking-ocean-wave', 'middle', [31, 90, 62], [32, 83, 106], 'wave', 'tide', { direction: -1, opacity: .95 }),
+    place('dune-grass-left', 'foreground', [4, 74, 23], [0, 75, 34], 'grow', 'sway', { rotation: -12, direction: -1, delay: .22 }),
+    place('dune-grass-right', 'foreground', [96, 72, 22], [101, 73, 35], 'grow', 'sway', { rotation: 5, delay: .24 }),
+    place('seagull', 'middle', [24, 27, 32], [19, 25, 57], 'flight', 'flight', { rotation: -10, delay: .11 }),
+    place('paper-airplane', 'middle', [81, 31, 15], [79, 31, 23], 'flight', 'orbit', { rotation: -8, delay: .46 }),
+    place('polaroid-pair', 'foreground', [82, 69, 22], [88, 70, 32], 'paper', 'paper', { rotation: 14, delay: .38 }),
+  ],
+  reputation: [
+    place('silver-serpent', 'middle', [50, 46, 48], [50, 46, 115], 'coil', 'still', {
+      anchor: 'dial', mask: 'serpent', parallax: 0, highlight: 'silver',
+    }),
+  ],
+  lover: [
+    place('rose-cloud-bank', 'distance', [24, 28, 51], [2, 28, 95], 'part', 'cloud', { direction: -1, opacity: .88 }),
+    place('sunlit-cloud-bank', 'middle', [82, 44, 54], [104, 44, 96], 'part', 'cloud', { delay: .11, rotation: -5 }),
+    place('lavender-cloud-front', 'foreground', [24, 82, 64], [14, 79, 99], 'part', 'cloud', { direction: -1, rotation: -6, delay: .25 }),
+    place('rose-cloud-bank', 'foreground', [98, 87, 43], [110, 87, 72], 'part', 'cloud', { scaleX: -1, rotation: 10, delay: .32 }),
+    place('pearlescent-bubble', 'middle', [77, 25, 12], [80, 21, 23], 'bubble', 'bubble', { delay: .43 }),
+    place('blue-pink-bubble', 'foreground', [83, 71, 11], [84, 72, 18], 'bubble', 'bubble', { delay: .59, direction: -1 }),
+    place('small-iridescent-bubble', 'foreground', [12, 59, 6.5], [14, 62, 11], 'bubble', 'bubble', { delay: .65 }),
+    place('tiny-iridescent-bubble', 'middle', [22, 20, 3.8], [25, 15, 8], 'bubble', 'bubble', { delay: .48, direction: -1 }),
+  ],
+  folklore: [
+    place('woodland-pine-cluster', 'distance', [87, 46, 32], [102, 48, 53], 'mist', 'still', { opacity: .36, blur: 3, scaleX: -1 }),
+    place('woodland-pine-cluster', 'distance', [32, 58, 28], [23, 59, 46], 'mist', 'still', { opacity: .37, blur: 2, delay: .20 }),
+    place('woodland-pine-cluster', 'middle', [6, 45, 34], [-8, 51, 57], 'mist', 'still', { direction: -1, delay: .13 }),
+    place('woodland-cabin', 'middle', [82, 68, 32], [92, 68, 53], 'mist', 'still', { delay: .33 }),
+    place('fern-and-wildflower-bed', 'foreground', [17, 92, 48], [10, 88, 72], 'grow', 'sway', { direction: -1, delay: .29 }),
+    place('fern-and-wildflower-bed', 'foreground', [95, 99, 30], [107, 89, 53], 'grow', 'sway',
+      { scaleX: -1, opacity: .73, blur: 1, delay: .48 }),
+    place('hanging-mirrorball', 'middle', [25, 17, 10.5], [23, 17, 20], 'descend', 'mirror', { delay: .36, highlight: 'silver' }),
+  ],
+  evermore: [
+    place('trailing-ivy', 'distance', [40, 12, 35], [46, 13, 53], 'ivy', 'sway', { opacity: .78, direction: -1 }),
+    place('weeping-willow-bough', 'middle', [85, 24, 39], [95, 25, 55], 'descend', 'sway', { direction: -1, rotation: 13, delay: .17 }),
+    place('curved-ivy-branch', 'foreground', [15, 53, 32], [4, 53, 53], 'ivy', 'sway', { rotation: -11, delay: .12 }),
+    place('looping-golden-thread', 'middle', [60, 70, 71], [53, 68, 104], 'fabric', 'fabric', { rotation: -12, delay: .45, opacity: .82 }),
+    place('russet-maple-leaf', 'foreground', [85, 78, 14], [94, 77, 24], 'orbit', 'leaf', { rotation: 23, delay: .32 }),
+    place('amber-maple-leaf', 'middle', [26, 76, 11], [22, 76, 20], 'orbit', 'leaf', { rotation: -17, direction: -1, delay: .43 }),
+    place('small-maple-leaf', 'middle', [74, 29, 7], [78, 31, 13], 'orbit', 'leaf', { rotation: 38, delay: .58, opacity: .8 }),
+  ],
+  midnights: [
+    place('violet-nebula', 'distance', [57, 56, 110], [57, 58, 181], 'bloom', 'cloud', { rotation: -10, opacity: .54, parallax: .14 }),
+    place('violet-nebula', 'distance', [59, 18, 76], [57, 23, 132], 'bloom', 'cloud', { scaleX: -1, rotation: 9, blur: 2, opacity: .23, direction: -1 }),
+    place('ornate-crescent-moon', 'middle', [18, 46, 26], [17, 26, 38], 'orbit', 'orbit', { rotation: -9, direction: -1, delay: .13 }),
+    place('ringed-planet', 'middle', [82, 31, 35], [82, 28, 49], 'orbit', 'orbit', { rotation: -6, delay: .27 }),
+    place('lavender-gemstone', 'foreground', [81, 73, 9.5], [88, 71, 17], 'bloom', 'orbit', { rotation: 13, delay: .61, highlight: 'gem' }),
+  ],
+  poets: [
+    place('vertical-ink-blooms', 'distance', [84, 40, 32], [100, 45, 58], 'ink', 'ink', { blur: 2, opacity: .52 }),
+    place('spreading-ink-bloom', 'middle', [12, 44, 42], [2, 52, 68], 'ink', 'ink', { opacity: .58, delay: .12 }),
+    place('curled-manuscript', 'middle', [17, 29, 29], [15, 24, 49], 'paper', 'paper', { rotation: -14, delay: .27 }),
+    place('fountain-pen-and-ink', 'middle', [79, 32, 13], [88, 27, 24], 'paper', 'paper', { rotation: 7, delay: .38 }),
+    place('antique-typewriter', 'foreground', [17, 80, 31], [8, 77, 48], 'typewriter', 'still', { rotation: -5, delay: .47 }),
+    place('overlapping-paper-sheets', 'foreground', [84, 73, 26], [94, 74, 45], 'paper', 'paper', { rotation: 12, delay: .49, direction: -1 }),
+  ],
+  showgirl: [
+    place('grand-feather-fan', 'middle', [83, 68, 35], [95, 68, 52], 'bloom', 'sway', { rotation: 14, delay: .54 }),
+    place('velvet-curtain-left', 'foreground', [18, 50, 38], [-23, 49, 114], 'curtain', 'fabric', { direction: -1, anchor: 'curtain', parallax: .29 }),
+    place('velvet-curtain-right', 'foreground', [82, 50, 38], [123, 49, 114], 'curtain', 'fabric', { anchor: 'curtain', parallax: .29 }),
+    place('orange-ostrich-feather', 'foreground', [22, 71, 17], [11, 73, 30], 'orbit', 'feather', { rotation: -16, delay: .51, direction: -1 }),
+    place('ivory-ostrich-feather', 'foreground', [91, 40, 14], [96, 37, 24], 'orbit', 'feather', { rotation: 32, delay: .65 }),
+    place('art-deco-gold-star', 'middle', [65, 17, 6.3], [73, 19, 13], 'bloom', 'orbit', { opacity: .83, delay: .57 }),
+  ],
+} satisfies Record<(typeof eras)[number]['id'], ArtworkPlacement[]>
+
+const folders = eras.map(({ id }) => id === 'poets' ? 'tortured-poets' : id)
+
+export function artworkUrl(index: number, { file, sourceFolder }: ArtworkPlacement) {
+  return import.meta.env.BASE_URL + 'assets/eras/' + (sourceFolder ?? folders[index]) + '/' + file + '.webp'
+}

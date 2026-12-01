@@ -1,0 +1,142 @@
+.clock {
+  position: relative;
+  isolation: isolate;
+  width: var(--clock-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.clock::before {
+  position: absolute;
+  z-index: -1;
+  inset: 4.5%;
+  border-radius: 50%;
+  background: #080a18;
+  box-shadow: 0 1.3rem 4rem #02020bbd, 0 0 5.5rem color-mix(in srgb, var(--scene-glow), transparent 73%);
+  content: '';
+}
+
+.clock__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  touch-action: none;
+  overflow: visible;
+}
+
+.clock__hand,
+.clock__drag-zone {
+  touch-action: none;
+}
+
+.clock__drag-zone {
+  pointer-events: stroke;
+  cursor: grab;
+}
+
+.clock[data-dragging='true'] .clock__drag-zone {
+  cursor: grabbing;
+}
+
+.clock__numerals {
+  fill: var(--metal-highlight);
+  font: 500 31px var(--font-display);
+  letter-spacing: 0.025em;
+}
+
+.clock__hour-label text {
+  opacity: 0.86;
+  transition: opacity 260ms ease, fill 260ms ease;
+  paint-order: stroke;
+  stroke: #090811;
+  stroke-width: 1.3px;
+}
+
+.clock__hour-label[data-indicated='true'] text {
+  fill: #fff2ce;
+  opacity: 1;
+  filter: drop-shadow(0 0 6px var(--metal-brass));
+}
+
+.clock__active-marker {
+  fill: var(--metal-highlight);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+
+.clock__hour-label[data-indicated='true'] .clock__active-marker {
+  opacity: 1;
+}
+
+.clock__engravings {
+  fill: none;
+  stroke: var(--metal-highlight);
+  stroke-width: 0.85;
+  stroke-opacity: 0.53;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.clock__map {
+  stroke: var(--metal-brass);
+  stroke-width: 0.75;
+  stroke-opacity: 0.60;
+}
+
+.emblem {
+  fill: none;
+  stroke: var(--metal-highlight);
+  stroke-width: 1.05;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--metal-brass), transparent 54%));
+}
+
+.emblem__wash {
+  fill: color-mix(in srgb, var(--metal-brass) 27%, var(--dial-dark));
+}
+
+.emblem__moon {
+  fill: url(#clock-rim);
+  stroke-width: 0.75;
+}
+
+.clock__hours {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.clock__hour {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  width: max(44px, 8.9%);
+  aspect-ratio: 1;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  padding: 0;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  appearance: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clock__hour:focus-visible {
+  outline: 1.5px solid #fff2cf;
+  outline-offset: 2px;
+  background: #fffdf013;
+}
+
+@media (hover: hover) {
+  .clock__hour:hover {
+    border-color: color-mix(in srgb, var(--metal-highlight), transparent 58%);
+    background: #fff2c913;
+  }
+}

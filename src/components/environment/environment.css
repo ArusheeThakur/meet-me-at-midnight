@@ -1,0 +1,541 @@
+.environment,
+.environment__scene,
+.environment__art,
+.environment__art-layer,
+.environment__atmosphere,
+.environment__atmosphere-layer,
+.environment__particles,
+.environment__grain,
+.scene-map,
+.scene-halo,
+.stage-cover,
+.stage-impact,
+.scene-veil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.environment {
+  z-index: -2;
+  overflow: hidden;
+  background: #10152a;
+}
+
+.environment__scene {
+  --sky-top: var(--scene-base);
+  --sky-foot: #171723;
+  --sky-bloom: var(--scene-mood);
+  --sky-light: var(--scene-glint);
+  --sky-location: 50% 47%;
+  background:
+    radial-gradient(ellipse 56% 57% at var(--sky-location), var(--sky-light) 0%, var(--sky-bloom) 54%, transparent 100%),
+    linear-gradient(171deg, var(--sky-top) 2%, var(--sky-bloom) 68%, var(--sky-foot));
+}
+
+.environment__scene[data-era='debut'] {
+  --sky-top: #122e30;
+  --sky-bloom: #375848;
+  --sky-light: #6c8261;
+  --sky-foot: #0e2423;
+  --sky-location: 55% 48%;
+}
+
+.environment__scene[data-era='fearless'] {
+  --sky-top: #715640;
+  --sky-bloom: #ba8c53;
+  --sky-light: #f9dca0;
+  --sky-foot: #503627;
+  --sky-location: 60% 38%;
+}
+
+.environment__scene[data-era='speak-now'] {
+  --sky-top: #211334;
+  --sky-light: #77598c;
+  --sky-bloom: #46305e;
+  --sky-foot: #1a1630;
+  --sky-location: 64% 42%;
+}
+
+.environment__scene[data-era='red'] {
+  --sky-top: #390f23;
+  --sky-bloom: #6e2740;
+  --sky-light: #b45d4b;
+  --sky-foot: #2c1525;
+  --sky-location: 57% 44%;
+}
+
+.environment__scene[data-era='1989'] {
+  background:
+    radial-gradient(ellipse at 75% 59%, #fff0d5 0%, #e9ebe1 26%, transparent 62%),
+    linear-gradient(159deg, #8eb7ce, #b8d9df 48%, #9ab2b8 79%, #a9ae9c);
+}
+
+.environment__scene[data-era='reputation'] {
+  --sky-top: #101b1a;
+  --sky-bloom: #213432;
+  --sky-light: #526762;
+  --sky-foot: #0b1213;
+  --sky-location: 46% 44%;
+}
+
+.environment__scene[data-era='lover'] {
+  background:
+    radial-gradient(ellipse 61% 56% at 27% 56%, #f3c6cf 0%, #e2b5d7 42%, transparent 90%),
+    radial-gradient(ellipse at 85% 28%, #b2d8e9, transparent 65%),
+    linear-gradient(169deg, #b3accd 2%, #dfc6e4 52%, #ebbdc6 100%);
+}
+
+.environment__scene[data-era='folklore'] {
+  background:
+    radial-gradient(ellipse 66% 23% at 76% 89%, #253d33, transparent 88%),
+    radial-gradient(ellipse 56% 58% at 64% 48%, #a3a79a, #576863 55%, transparent),
+    linear-gradient(171deg, #283d3c, #576863 70%, #293c35);
+}
+
+.environment__scene[data-era='evermore'] {
+  --sky-top: #352d23;
+  --sky-light: #ae8054;
+  --sky-bloom: #6e5036;
+  --sky-foot: #29251f;
+  --sky-location: 53% 49%;
+}
+
+.environment__scene[data-era='midnights'] {
+  background:
+    radial-gradient(ellipse 55% 62% at 49% 46%, #4b477b 0%, #282a50 55%, transparent 96%),
+    radial-gradient(ellipse 78% 57% at 63% 70%, #3b3152 0%, transparent 90%),
+    linear-gradient(168deg, #101425, #252444 61%, #141428);
+}
+
+.environment__scene[data-era='poets'] {
+  --sky-top: #27262a;
+  --sky-light: #82776b;
+  --sky-bloom: #53504c;
+  --sky-foot: #282629;
+}
+
+.environment__scene[data-era='showgirl'] {
+  --sky-top: #502320;
+  --sky-light: #d2874d;
+  --sky-bloom: #8e4131;
+  --sky-foot: #432021;
+  --sky-location: 52% 48%;
+}
+
+.scene-map {
+  opacity: .54;
+}
+
+.scene-map__constellations {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--constellation-draw, 1));
+}
+
+.scene-map__stars circle { opacity: clamp(0, (var(--constellation-draw, 1) - var(--ignite, 0)) * 4, 1); }
+
+.environment__scene,
+.environment__art-layer,
+.environment__atmosphere-layer {
+  visibility: hidden;
+}
+
+.environment__scene[data-initial='true'],
+.environment__atmosphere-layer[data-initial='true'] {
+  visibility: visible;
+}
+
+.environment__art,
+.environment__atmosphere {
+  overflow: hidden;
+}
+
+.environment__art--back {
+  z-index: 0;
+}
+
+.environment__art--front {
+  z-index: 3;
+}
+
+.environment__art--front :is([data-art-era='red'], [data-art-era='reputation']) {
+  mask-image: radial-gradient(circle at var(--dial-x, 50%) var(--dial-y, 46%),
+    transparent calc(var(--dial-size, var(--clock-size)) * .405),
+    #000 calc(var(--dial-size, var(--clock-size)) * .459));
+}
+
+.environment__atmosphere {
+  z-index: 4;
+}
+
+.artwork {
+  position: absolute;
+  top: var(--art-y);
+  left: var(--art-x);
+  width: var(--art-width);
+  transform: translate(-50%, -50%) translate(
+    calc(var(--pointer-x, 0px) * var(--parallax)),
+    calc(var(--pointer-y, 0px) * var(--parallax))
+  );
+  opacity: var(--art-opacity);
+}
+
+.artwork[data-depth='distance'] { z-index: 0; }
+.artwork[data-depth='middle'] { z-index: 1; }
+.artwork[data-depth='foreground'] { z-index: 2; }
+
+.artwork[data-anchor='dial'] {
+  top: calc(var(--dial-y, 46%) - var(--dial-size, var(--clock-size)) * .038);
+  left: var(--dial-x, 50%);
+  width: calc(var(--dial-size, var(--clock-size)) * 1.27);
+}
+
+.artwork[data-anchor='curtain'] {
+  width: max(36vw, 61svh);
+  left: calc(50% + (50% - max(17.6vw, 29.8svh)) * var(--curtain-side));
+}
+
+.artwork__staging {
+  rotate: var(--art-rotation);
+  scale: var(--art-reflect) 1;
+  filter: blur(var(--art-blur));
+}
+
+.artwork[data-depth='foreground'] img,
+.artwork[data-anchor='dial'] img {
+  filter: drop-shadow(0 .55rem .75rem #110e1c41);
+}
+
+.artwork__staging[data-overlap='serpent'] {
+  mask-image:
+    radial-gradient(ellipse 28% 35% at 90% 26%, #000 49%, transparent 92%),
+    radial-gradient(ellipse 34% 18% at 54% 92%, #000 47%, transparent 100%);
+}
+
+.artwork__staging[data-overlap='scarf'] {
+  mask-image:
+    radial-gradient(ellipse 25% 54% at 22% 79%, #000 45%, transparent 100%),
+    radial-gradient(ellipse 25% 45% at 73% 58%, #000 27%, transparent 99%);
+}
+
+.artwork__entrance,
+.artwork__ambient {
+  position: relative;
+  transform-origin: 50% 64%;
+}
+
+.artwork[data-art='hanging-mirrorball'] .artwork__ambient {
+  transform-origin: 50% 0;
+}
+
+.artwork__entrance[data-entrance='grow'],
+.artwork__ambient:has(.artwork__sheen[data-highlight='gem']) {
+  transform-origin: 50% 85%;
+}
+
+.artwork__entrance[data-entrance='grow'] {
+  clip-path: inset(calc(100% - var(--reveal, 100%)) 0 0);
+}
+
+.artwork__entrance[data-entrance='wave'] {
+  mask-image: linear-gradient(to top, #000 var(--reveal, 100%), transparent calc(var(--reveal, 100%) + 14%));
+}
+
+.artwork__entrance[data-entrance='mist'] {
+  mask-image: linear-gradient(170deg, #000 var(--reveal, 100%), transparent calc(var(--reveal, 100%) + 21%));
+}
+
+.artwork__entrance[data-entrance='coil'] {
+  --sweep: 360deg;
+  --mask-origin: 50% 50%;
+  --mask-angle: -111deg;
+  mask-image: conic-gradient(from var(--mask-angle) at var(--mask-origin),
+    #000 0deg, #000 var(--sweep), transparent calc(var(--sweep) + 27deg));
+}
+
+.artwork__mask {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.artwork__vine-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--vine-draw, 1));
+}
+
+.artwork__vine-finish { opacity: var(--vine-finish, 1); }
+
+.artwork__entrance:is([data-entrance='ink'], [data-entrance='paper'], [data-entrance='typewriter']) {
+  --iris: 110%;
+  mask-image: radial-gradient(ellipse at 48% 56%, #000 var(--iris), transparent calc(var(--iris) + 26%));
+}
+
+.artwork__entrance[data-entrance='curtain'] {
+  transform: translateX(var(--curtain-travel, 0%));
+}
+
+.artwork[data-art='woodland-cabin'] .artwork__ambient::before {
+  position: absolute;
+  z-index: -1;
+  inset: 77% -23% -8%;
+  background: radial-gradient(ellipse, #0e25289c, transparent 72%);
+  content: '';
+}
+
+.artwork__ambient img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.artwork__sheen {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(103deg, transparent calc(var(--sheen-x) - 18%), #fff8de calc(var(--sheen-x) - 2%),
+    #e0fff0 var(--sheen-x), transparent calc(var(--sheen-x) + 14%));
+  mask-image: var(--sheen-mask);
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+  mix-blend-mode: screen;
+}
+
+.artwork__sheen--coil {
+  --sheen-x: var(--landing-sheen-x, 0%);
+  opacity: var(--landing-sheen, 0);
+}
+.artwork__sheen[data-highlight='gem'] {
+  background: radial-gradient(ellipse at var(--sheen-x) 43%, #fff2fa, #d9adf684 13%, transparent 38%);
+}
+
+.environment__atmosphere-layer {
+  --veil: #10111d23;
+  --light: #c3b2ed29;
+  --fog: #9484b23d;
+}
+
+.environment__atmosphere-layer[data-air='debut'] { --light: #fee7a24d; --fog: #c8c6a42a; }
+.environment__atmosphere-layer[data-air='fearless'] { --light: #ffe5a183; --fog: #fff1bf29; --veil: #34221932; }
+.environment__atmosphere-layer[data-air='speak-now'] { --light: #d5a8fd62; --fog: #c5a3e341; --veil: #14111e5e; }
+.environment__atmosphere-layer[data-air='red'] { --light: #ef9a564e; --fog: #e28a5433; }
+.environment__atmosphere-layer[data-air='1989'] { --light: #fff6dc91; --fog: #fbf3dd3a; --veil: #eff6ed40; }
+.environment__atmosphere-layer[data-air='reputation'] { --light: #8aac9b47; --fog: #96acaa48; --veil: #050e123f; }
+.environment__atmosphere-layer[data-air='lover'] { --light: #ffeafb85; --fog: #fef0fc38; --veil: #feeaf31f; }
+.environment__atmosphere-layer[data-air='folklore'] { --light: #dfebcd43; --fog: #dae4d862; }
+.environment__atmosphere-layer[data-air='evermore'] { --light: #ffc9804d; --fog: #e3bc7529; }
+.environment__atmosphere-layer[data-air='poets'] { --light: #30303c51; --fog: #aaa18f4a; --veil: #18151844; }
+.environment__atmosphere-layer[data-air='showgirl'] { --light: #ffcc82a0; --fog: #eeb09539; --veil: #371b2a48; }
+
+.scene-halo {
+  background:
+    radial-gradient(ellipse 23% 37% at 55% 47%, var(--light), transparent),
+    radial-gradient(ellipse 53% 17% at 32% 69%, var(--fog), transparent);
+  opacity: .57;
+}
+
+.stage-cover {
+  --wash: #d9c6f26b;
+  --edge: #1c153d79;
+  z-index: 1;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse at calc(54% + var(--cover-position, 0%)) 52%, var(--wash), transparent 68%),
+    radial-gradient(ellipse at calc(43% - var(--cover-position, 0%)) 86%, var(--edge), transparent 78%);
+  mask-image: radial-gradient(ellipse 33% 41% at var(--dial-x, 50%) var(--dial-y, 46%), #0001 40%, #000 100%);
+}
+
+.stage-cover[data-cover='pollen'] { --wash: #b8c18187; --edge: #243c2e9d; }
+.stage-cover[data-cover='gold'] { --wash: #ffe5a98f; --edge: #96734772; }
+.stage-cover[data-cover='amethyst'] { --wash: #dbaefa7c; --edge: #59386d9d; }
+.stage-cover[data-cover='gust'] { --wash: #ed95768c; --edge: #7117369b; }
+.stage-cover[data-cover='ember'] { --wash: #edbb818c; --edge: #64472d95; }
+.stage-cover[data-cover='stars'] { --wash: #bfa8f389; --edge: #26265999; }
+
+.stage-cover:is([data-cover='surf'], [data-cover='pearl']) {
+  --wash: #fff3e2cb;
+  --edge: #b0d5dfb0;
+  background:
+    radial-gradient(ellipse 71% 29% at calc(42% + var(--cover-position, 0%)) 78%, var(--wash), transparent),
+    radial-gradient(ellipse 60% 34% at 75% 33%, var(--edge), transparent);
+}
+
+.stage-cover[data-cover='pearl'] { --wash: #fff6ffe8; --edge: #ebc4e3d4; }
+
+.stage-cover:is([data-cover='smoke'], [data-cover='fog'], [data-cover='ink']) {
+  --wash: #a0b5b1a6;
+  --edge: #111b1dc0;
+  background:
+    radial-gradient(ellipse 70% 27% at calc(24% + var(--cover-position, 0%)) 52%, var(--wash), transparent),
+    radial-gradient(ellipse 65% 30% at 78% 73%, var(--edge), transparent);
+}
+
+.stage-cover[data-cover='fog'] { --wash: #e3eae2ba; --edge: #b1bcb0a6; }
+
+.stage-cover[data-cover='ink'] {
+  --wash: #231c2aeb;
+  --edge: #4d3c44df;
+  background:
+    radial-gradient(ellipse 63% 49% at 18% 68%, var(--wash), transparent),
+    radial-gradient(ellipse 61% 47% at 79% 46%, var(--edge), transparent);
+}
+
+.stage-cover[data-cover='velvet'] {
+  background:
+    linear-gradient(90deg, #381b28c7, transparent 42% 58%, #411d29c7),
+    radial-gradient(ellipse 63% 58% at 51% 74%, #a45b3d84, transparent);
+}
+
+.stage-impact {
+  inset: auto;
+  top: var(--dial-y, 46%);
+  left: var(--dial-x, 50%);
+  width: min(112vw, 1300px);
+  height: min(91svh, 820px);
+  translate: -50% -50%;
+  z-index: 2;
+  opacity: 0;
+  background: radial-gradient(ellipse 45% 52% at center, transparent 34%,
+    color-mix(in srgb, var(--impact-color, #e9cea0), transparent 72%) 55%, transparent 88%);
+}
+
+.stage-impact[data-impact='flash'] {
+  background: radial-gradient(ellipse 82% 36% at 52% 71%, color-mix(in srgb, var(--impact-color), transparent 61%), transparent 77%);
+}
+
+.stage-impact[data-impact='focus'] {
+  background: radial-gradient(ellipse 48% 54% at 50% 46%, transparent 34%,
+    color-mix(in srgb, var(--impact-color), transparent 69%) 48%, transparent 77%);
+}
+
+.stage-impact[data-impact='halo'] {
+  background: radial-gradient(ellipse 49% 67% at 50% 46%, transparent 32%,
+    color-mix(in srgb, var(--impact-color), transparent 52%) 51%, transparent 78%);
+}
+
+.stage-impact[data-impact='stage'] {
+  background:
+    conic-gradient(from 155deg at 26% -3%, transparent 13deg, #ffdb9a77 31deg, transparent 58deg),
+    conic-gradient(from 161deg at 74% -3%, transparent 0deg, #ffc9908c 27deg, transparent 48deg);
+  mask-image: linear-gradient(#000, #0008 75%, transparent);
+}
+
+.scene-veil {
+  background:
+    linear-gradient(180deg, var(--veil), transparent 18%, transparent 77%, var(--veil)),
+    radial-gradient(ellipse at 50% 50%, transparent 47%, var(--veil) 100%);
+}
+
+.environment__atmosphere-layer[data-air='1989'] .scene-veil,
+.environment__atmosphere-layer[data-air='lover'] .scene-veil {
+  background: linear-gradient(180deg, var(--veil), transparent 23%, transparent 73%, var(--veil));
+}
+
+.environment__atmosphere-layer:is([data-air='folklore'], [data-air='reputation'], [data-air='poets']) .scene-halo {
+  background:
+    radial-gradient(ellipse 59% 13% at 28% 53%, var(--fog), transparent 85%),
+    radial-gradient(ellipse 54% 16% at 84% 72%, var(--fog), transparent 93%),
+    radial-gradient(ellipse 24% 28% at 49% 49%, var(--light), transparent);
+  animation: drifting-haze 13s ease-in-out infinite alternate paused;
+}
+
+.environment__atmosphere-layer[data-air='showgirl'] .scene-halo {
+  background:
+    conic-gradient(from -27deg at 25% -3%, transparent 159deg, #ffc98255 173deg, #f9c6943c 191deg, transparent 203deg),
+    conic-gradient(from 25deg at 75% -3%, transparent 167deg, #f3bb7b47 177deg, #ffd99e39 193deg, transparent 204deg);
+  mask-image: linear-gradient(#000 1%, #0007 60%, transparent 99%);
+  transform-origin: 50% 0;
+  animation: stage-lights 13s ease-in-out infinite alternate paused;
+}
+
+.environment__atmosphere-layer[data-playing='true'] .scene-halo {
+  animation-play-state: running;
+}
+
+.environment__particles {
+  z-index: 4;
+  mask-image: radial-gradient(ellipse 29% 39% at 50% 46%, #0007 44%, #000 100%);
+}
+
+.environment__grain {
+  opacity: .19;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 193 193' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23noise)' opacity='.27' d='M0 0h193v193H0z'/%3E%3C/svg%3E");
+  background-size: 156px 156px;
+  mix-blend-mode: soft-light;
+}
+
+@keyframes drifting-haze {
+  from { transform: translateX(-7%) scale(1.1); }
+  to { transform: translateX(7%) scale(1.2); }
+}
+
+@keyframes stage-lights {
+  from { transform: skewX(-12deg); opacity: .32; }
+  to { transform: skewX(12deg); opacity: .72; }
+}
+
+@media (max-width: 740px) and (orientation: portrait) {
+  .artwork {
+    top: var(--mobile-y);
+    left: var(--mobile-x);
+    width: var(--mobile-width);
+  }
+
+  .environment__art--front [data-art-era='showgirl'] {
+    mask-image: radial-gradient(circle at var(--dial-x, 50%) var(--dial-y, 46%),
+      transparent calc(var(--dial-size, var(--clock-size)) * .397 * var(--stage-opening, 1)),
+      #000 calc(var(--dial-size, var(--clock-size)) * .49 * var(--stage-opening, 1) + 1px));
+  }
+
+  .artwork[data-anchor='curtain'] {
+    width: 62svh;
+    left: calc(50% + (50% - 8svh) * var(--curtain-side));
+  }
+
+  .artwork[data-art='velvet-curtain-left'] .artwork__ambient {
+    mask-image: linear-gradient(to right, #000 44%, transparent 69%);
+  }
+
+  .artwork[data-art='velvet-curtain-right'] .artwork__ambient {
+    mask-image: linear-gradient(to left, #000 44%, transparent 69%);
+  }
+
+  .artwork[data-anchor='dial'] {
+    width: calc(var(--dial-size, var(--clock-size)) * 1.19);
+  }
+
+  .scene-map { opacity: .46; }
+}
+
+@media (max-height: 530px) and (orientation: landscape) {
+  .artwork {
+    width: calc(var(--art-width) * .81);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-halo {
+    animation: none !important;
+  }
+}
+
+.environment__fluid {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.environment__fluid--webgl { visibility: hidden; }
+
+.experience--bubble-hover { cursor: pointer; }
+
+.experience[data-living-gpu='true'] :is([data-art='ornate-crescent-moon'], [data-art='ringed-planet']) {
+  visibility: hidden;
+}
