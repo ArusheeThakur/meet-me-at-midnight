@@ -9,6 +9,12 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
   const side = placement.direction
   const delay = placement.delay
   const amount = resting ? 1 : enter ? smooth(delay * .39, 1, pose.progress) : 1 - smooth(0, 1 - delay * .12, pose.progress)
+  if (placement.file === 'golden-woodland') {
+    const clearing = enter ? smooth(.11, .92, amount) : smooth(.06, .94, amount)
+    element.style.setProperty('--woodland-clearing', String(clearing))
+    element.style.setProperty('--woodland-tone', String(smooth(.045, .69, amount)))
+    return
+  }
   const away = 1 - amount
   const arc = Math.sin(amount * Math.PI)
   const visible = smooth(0, .22, amount)

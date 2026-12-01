@@ -98,11 +98,11 @@
 }
 
 .environment__scene[data-era='evermore'] {
-  --sky-top: #352d23;
-  --sky-light: #ae8054;
-  --sky-bloom: #6e5036;
-  --sky-foot: #29251f;
-  --sky-location: 53% 49%;
+  --sky-top: #382318;
+  --sky-light: #d3a669;
+  --sky-bloom: #765137;
+  --sky-foot: #211b17;
+  --sky-location: 39% 41%;
 }
 
 .environment__scene[data-era='midnights'] {
@@ -187,6 +187,45 @@
 .artwork[data-depth='distance'] { z-index: 0; }
 .artwork[data-depth='middle'] { z-index: 1; }
 .artwork[data-depth='foreground'] { z-index: 2; }
+
+[data-art-era='evermore'] .artwork[data-art='golden-woodland'] {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+
+[data-art-era='evermore'] .artwork[data-art='golden-woodland'] :is(.artwork__staging, .artwork__entrance, .artwork__ambient) {
+  width: 100%;
+  height: 100%;
+}
+
+[data-art-era='evermore'] .artwork[data-art='golden-woodland'] .artwork__entrance {
+  opacity: var(--woodland-tone, 0);
+  mask-image: radial-gradient(ellipse 77% 94% at 35% 42%,
+    #000 calc(-27% + 172% * var(--woodland-clearing, 0)),
+    transparent calc(15% + 172% * var(--woodland-clearing, 0)));
+}
+
+[data-art-era='evermore'] .artwork[data-art='golden-woodland'] img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 46% 50%;
+}
+
+[data-art-era='evermore'] :is([data-art='weeping-willow-bough'], [data-art='fern-and-wildflower-bed']) .artwork__entrance {
+  transform: none !important;
+  mask-image: linear-gradient(178deg, #000 var(--reveal, 100%), transparent calc(var(--reveal, 100%) + 26%));
+}
+
+[data-art-era='evermore'] [data-art='weeping-willow-bough'] .artwork__ambient { transform-origin: 51% 7%; }
+[data-art-era='evermore'] [data-art='weeping-willow-bough'] .artwork__staging {
+  filter: sepia(.43) saturate(1.23) hue-rotate(-13deg);
+}
+
+[data-art-era='evermore'] [data-art='fern-and-wildflower-bed'] .artwork__staging {
+  filter: sepia(.91) saturate(1.23) hue-rotate(-19deg) brightness(.62);
+}
 
 .artwork[data-anchor='dial'] {
   top: calc(var(--dial-y, 46%) - var(--dial-size, var(--clock-size)) * .038);

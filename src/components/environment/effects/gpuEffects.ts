@@ -6,6 +6,7 @@ import type { Bubble } from './bubbleField'
 import { createBotanicals } from './botanicals'
 import { createCelestial } from './celestial'
 import type { CelestialPose } from './celestial'
+import { createEvermoreWoodland } from './evermoreWoodland'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
@@ -83,6 +84,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   let quality = 1
   let slowFrames = 0
   let steadyFrames = 0
+  let woodland: ReturnType<typeof createEvermoreWoodland> | undefined
 
   function resizeRenderer() {
     const mobile = view.width < 680
@@ -130,6 +132,11 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     celestial.paint(frame.celestial,view,time,pointer)
     paintBubbles(frame)
     for (const effect of stages) effect.paint(stage)
+    if (stage.era === 8 && !woodland) {
+      woodland = createEvermoreWoodland()
+      scene.add(woodland.group)
+    }
+    woodland?.paint(stage)
     slowFrames = frame.dt > .054 ? slowFrames+1 : Math.max(0,slowFrames-1)
     steadyFrames = frame.dt > .04 ? 0 : steadyFrames+1
     if (slowFrames >= 12 && quality > .69) {
@@ -164,6 +171,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       bubbles.dispose()
       celestial.dispose()
       for (const effect of stages) effect.dispose()
+      woodland?.dispose()
       particles.dispose()
       renderer.dispose()
     },

@@ -96,12 +96,13 @@ const dustVertex = `
       kind=3.;
       angle=a1;
     } else if(uEra==8.) {
-      x=fract(b+(cycle-.4)*.29)+sway*.096+uPointer.x*.055;
-      y=1.07-1.16*cycle;
-      radius=2.2 + 5.6*c;
-      opacity*=pulse*.76;
-      tint=mix(vec3(.95,.83,.66),vec3(1.,.97,.89),b);
-      kind=mod(id,6.)<.5?1.:0.;
+      x=.04+b*.70+cycle*.19+sway*.072+uPointer.x*.041;
+      y=.21+c*.63+.12*(cycle-.5)+.053*sin(a*16.+t*.42);
+      radius=1.8+3.2*b+1.9*c;
+      float sun=gaussian(x-.27-.36*(1.-y),.26);
+      opacity*=pulse*(.17+.65*sun);
+      tint=mix(vec3(.82,.55,.28),vec3(1.,.94,.69),b);
+      kind=mod(id,11.)<.5?1.:0.;
     } else if(uEra==10.) {
       float bank=mod(id,2.)<.5?-1.:1.;
       float merge=(1.-cycle)*(1.-cycle);
@@ -154,7 +155,7 @@ const dustFragment = `
   }
 `
 
-const budgets = [94,106,96,62,74,53,74,83,75,0,45,81]
+const budgets = [94,106,96,62,74,53,74,83,62,0,45,81]
 
 export function createStageParticles() {
   const geometry = new BufferGeometry()

@@ -164,34 +164,33 @@ export function createBotanicals() {
     count++
   }
 
-  function stalkVertexAt(x: number, y: number, z: number, side: number, warmth: number) {
+  function stalkVertexAt(x: number, y: number, z: number, side: number) {
     const offset = vertices*3
     positions[offset]=x
     positions[offset+1]=y
     positions[offset+2]=z
-    stemColors[offset]=.19+side*.10+warmth*.11
-    stemColors[offset+1]=.35+side*.16-warmth*.084
+    stemColors[offset]=.19+side*.10
+    stemColors[offset+1]=.35+side*.16
     stemColors[offset+2]=.21+side*.062
     vertices++
   }
 
-  function stalkSegment(radius: number, warmth: number) {
+  function stalkSegment(radius: number) {
     const angle = Math.atan2(next.y-previous.y,next.x-previous.x)
     const dx=-Math.sin(angle)*radius, dy=Math.cos(angle)*radius
-    stalkVertexAt(previous.x-dx,previous.y-dy,previous.z,0,warmth)
-    stalkVertexAt(next.x-dx,next.y-dy,next.z,0,warmth)
-    stalkVertexAt(previous.x+dx,previous.y+dy,previous.z,1,warmth)
-    stalkVertexAt(previous.x+dx,previous.y+dy,previous.z,1,warmth)
-    stalkVertexAt(next.x-dx,next.y-dy,next.z,0,warmth)
-    stalkVertexAt(next.x+dx,next.y+dy,next.z,1,warmth)
+    stalkVertexAt(previous.x-dx,previous.y-dy,previous.z,0)
+    stalkVertexAt(next.x-dx,next.y-dy,next.z,0)
+    stalkVertexAt(previous.x+dx,previous.y+dy,previous.z,1)
+    stalkVertexAt(previous.x+dx,previous.y+dy,previous.z,1)
+    stalkVertexAt(next.x-dx,next.y-dy,next.z,0)
+    stalkVertexAt(next.x+dx,next.y+dy,next.z,1)
   }
 
   function grow(frame: StageFrame) {
-    const { era,presence,time,view:{width,height},dial,pointer } = frame
-    const ivy = era===8
+    const { presence,time,view:{width,height},pointer } = frame
     const mobile = width<650
     const size = Math.min(width,height)
-    const count = ivy ? 10 : mobile ? 16 : plants.length
+    const count = mobile ? 16 : plants.length
     for (let i=0; i<count; i++) {
       const plant = plants[i]
       const { side, seed, root } = plant
@@ -200,39 +199,32 @@ export function createBotanicals() {
       const wind = noise(seed*.76+time*.45)-.5
       const response=(pointer.x-.5)*pointer.strength*.024
       function point(t: number, out: Vector3) {
-        if (ivy) {
-          const a=side<0 ? -2.16-t*(1.82+root*1.2) : -1.00+t*(1.83+root*1.25)
-          const r=dial.radius*(1.02+root*.31+Math.sin(t*8.3+seed)*.075)
-          out.set(dial.x+Math.cos(a)*r+(wind+response*7)*t*11,
-            dial.y+Math.sin(a)*r*.99+Math.sin(seed+t*6.)*9, 22+i*1.8+t*14)
-        } else {
-          const x=.5+side*((mobile?.28:.22)+root*.31)+t*t*(side*plant.spread+wind*.062+response)
-          const y=plant.base+t*plant.height*(mobile?.74:1)+Math.sin(t*3.+seed)*t*.016
-          out.set(x*width,y*height,9+root*44+t*19)
-        }
+        const x=.5+side*((mobile?.28:.22)+root*.31)+t*t*(side*plant.spread+wind*.062+response)
+        const y=plant.base+t*plant.height*(mobile?.74:1)+Math.sin(t*3.+seed)*t*.016
+        out.set(x*width,y*height,9+root*44+t*19)
       }
       point(0,previous)
       for (let step=1;step<=16;step++) {
         const t=step*opening/16
         point(t,next)
-        stalkSegment(plant.stemWidth*(1-.65*t)*(mobile?.83:1),ivy?.65:0)
+        stalkSegment(plant.stemWidth*(1-.65*t)*(mobile?.83:1))
         previous.copy(next)
       }
 
-      const pieces=ivy?8:5
+      const pieces=5
       for (let leaf=1;leaf<=pieces;leaf++) {
         const t=leaf/(pieces+1.8)
         const unfold=smooth(t,t+.18,opening)
         if(unfold<.015) continue
         point(t,sample)
         const direction=(leaf%2===0 ? 1 : -1)*side
-        const length=size*(ivy?.047:.043)*(.57+root*.91)*unfold
-        const rotation=ivy ? side*.91+direction*.98+wind*.19 : direction*(.64+.52*noise(leaf*3.42+seed))+wind*.32
-        frond(sample,length,length*(ivy?.40:.31),rotation,(1-unfold)*1.21+wind*.28,leaves[(i+leaf*3)%leaves.length],0)
+        const length=size*.043*(.57+root*.91)*unfold
+        const rotation=direction*(.64+.52*noise(leaf*3.42+seed))+wind*.32
+        frond(sample,length,length*.31,rotation,(1-unfold)*1.21+wind*.28,leaves[(i+leaf*3)%leaves.length],0)
       }
 
       const bloom = smooth(.59,.99,opening**.9)
-      if (ivy || !plant.blooming || bloom < .03) continue
+      if (!plant.blooming || bloom < .03) continue
       const length = size*(.013+plant.color*.022)*(.59+bloom*.41)
       point(opening,sample)
       const petalsPerFlower = 5+i%3
@@ -248,7 +240,7 @@ export function createBotanicals() {
 
   function scatter({era,presence,time,view:{width,height},leaving,pointer}:StageFrame) {
     const size=Math.min(width,height)
-    const scatter=era===3 ? 24 : era===8 ? 19 : 7
+    const scatter=era===3 ? 24 : 7
     for(let i=0;i<scatter;i++) {
       const seed=plants[i%plants.length].seed
       const phase=(time*(.026+.018*noise(seed+2))+noise(seed*4.37))%1
@@ -265,11 +257,11 @@ export function createBotanicals() {
 
   function paint(frame: StageFrame) {
     const {era,presence,time,view:{width,height},leaving,pointer}=frame
-    group.visible=[0,3,8].includes(era)&&presence>.004
+    group.visible=(era===0||era===3)&&presence>.004
     if (!group.visible) return
     count=0
     vertices=0
-    if (era===0 || era===8) grow(frame)
+    if (era===0) grow(frame)
     scatter(frame)
     foliage.count=count
     foliage.instanceMatrix.needsUpdate=true

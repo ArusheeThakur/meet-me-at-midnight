@@ -21,10 +21,10 @@ const vertex = `
       p.y+=uLeaving*(1.-uForm)*(.20+.29*s);
       p.x+=uLeaving*(1.-uForm)*.31;
     } else if (uKind==8.) {
-      float turn=angle*.99+.39+sin(t*.18)*.18;
-      p=vec3(.5+.43*cos(turn)+.049*cos(turn*2.3),.46+.222*sin(turn+1.0),
-        .075*sin(turn*1.36));
-      p.xy+=uPointer*.041+breeze*.038;
+      float turn=s*7.2+sin(t*.24)*.22;
+      p=vec3(.13+.68*s+.071*sin(turn),.203+.054*sin(turn-.64)+.018*cos(turn*2.02),
+        .074*sin(turn*1.22));
+      p.xy+=uPointer*.032+breeze*.017;
     } else if (uKind==2.) {
       float turn=angle*1.13+.83;
       p=vec3(.5+cos(turn)*(.33+.11*s),.51+sin(turn+.48)*(.198+s*.15),
@@ -88,12 +88,13 @@ const fragment = `
       vec3 color=uKind==2. ? mix(vec3(.58,.32,.89),vec3(.97,.77,1.),.32+core*.64)
         : mix(vec3(.86,.51,.20),vec3(1.,.94,.65),.34+core*.60);
       float intensity=(core*.78+plume*.36)*edge*smoothstep(.02,.25,phase);
-      gl_FragColor=vec4(color,intensity*(uKind==8.? .88 : .76));
+      float filament=uKind==8.? .28*(.72+.28*sin(x*9.1-uTime*.46)) : .76;
+      gl_FragColor=vec4(color,intensity*filament);
     }
   }
 `
 
-const strands = new Map([[1,4], [2,4], [3,2], [8,2]])
+const strands = new Map([[1,4], [2,4], [3,2], [8,1]])
 
 export function createRibbons() {
   const group = new Group()

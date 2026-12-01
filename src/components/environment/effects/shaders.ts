@@ -90,9 +90,20 @@ export const atmosphereFragment = `
     }
 
     if (era==8.) {
-      float gold=gaussian(uv.y-.57-.21*cos(uv.x*4.4),.166);
-      float hearth=gaussian(uv.x-.22,.49)*low;
-      return vec4(mix(vec3(.40,.35,.26),vec3(.90,.60,.26),mist),(.42*gold+.29*hearth)*mist);
+      float clearing=mix(.08,.29,phone);
+      vec2 origin=vec2(uAspect*clearing,1.015);
+      float sway=.041*sin(t*.19)+.028*valueNoise(vec2(t*.13,2.4));
+      float ray=cone(p,origin,.52+sway,.117);
+      ray+=.66*cone(p,origin,.28+sway,.072);
+      ray+=.38*cone(p,origin,.76+sway,.047);
+      float shadowAngle=atan(p.x-origin.x,origin.y-p.y);
+      float leaves=grainField(vec2(shadowAngle*22.+t*.096,t*.047+12.2));
+      float sunlight=ray*(.21+.51*leaves)*smoothstep(.18,.77,uv.y);
+      float distanceMist=gaussian(uv.y-.31-.075*sin(uv.x*4.1+t*.17),.18)*
+        gaussian(uv.x-.45,.37)*mist;
+      float veil=distanceMist*(.19+.42*(1.-smoothstep(.04,.91,presence)));
+      vec3 autumn=mix(vec3(.79,.45,.24),vec3(1.,.88,.61),clamp(sunlight*1.6+mist*.29,0.,1.));
+      return vec4(autumn,clamp(sunlight*.46+veil,0.,.49));
     }
 
     if (era==9.) {
