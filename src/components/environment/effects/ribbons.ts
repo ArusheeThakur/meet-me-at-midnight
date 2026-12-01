@@ -20,16 +20,11 @@ const vertex = `
       p=vec3(x,y,.080*cos(s*11.+t*.25));
       p.y+=uLeaving*(1.-uForm)*(.20+.29*s);
       p.x+=uLeaving*(1.-uForm)*.31;
-    } else if (uKind==8.) {
+    } else {
       float turn=s*7.2+sin(t*.24)*.22;
       p=vec3(.13+.68*s+.071*sin(turn),.203+.054*sin(turn-.64)+.018*cos(turn*2.02),
         .074*sin(turn*1.22));
       p.xy+=uPointer*.032+breeze*.017;
-    } else {
-      float a=angle*.69+.68;
-      p=vec3(.48+cos(a)*(.14+.46*s)+.20*s,.54+sin(a)*(.088+.22*s),
-        .074*sin(a*.93+.69));
-      p.xy+=breeze*.045;
     }
     return p*vec3(uSize,uSize.y);
   }
@@ -88,12 +83,12 @@ const fragment = `
   }
 `
 
-const strands = new Map([[1,4], [3,2], [8,1]])
+const strands = new Map([[3,2], [8,1]])
 
 export function createRibbons() {
   const group = new Group()
   const geometry = new PlaneGeometry(2,2,132,18)
-  const ribbons = Array.from({ length: 4 }, (_, index) => {
+  const ribbons = Array.from({ length: 2 }, (_, index) => {
     const material = new ShaderMaterial({
       vertexShader: vertex, fragmentShader: fragment, transparent: true, side: DoubleSide,
       depthWrite: false, depthTest: false, forceSinglePass: true,

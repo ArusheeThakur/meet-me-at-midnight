@@ -302,6 +302,48 @@ export function drawActParticles(
   ctx.globalAlpha = 1
 }
 
+export function drawFearlessSilk(
+  ctx: CanvasRenderingContext2D, width: number, height: number, amount: number, time: number,
+  dial: { x: number; y: number; radius: number },
+) {
+  if (amount < .13) return
+  const reach = (amount - .13) / .87
+  const span = Math.min(width,height)
+  const finish = Math.min(1,.46+reach*.54)
+  const start = Math.max(0,.46-reach*.46)
+  const gust = Math.sin(time*.59)*.028
+  const waist = ctx.createLinearGradient(0,0,width,height*.66)
+  waist.addColorStop(0,'#fff1bb2e')
+  waist.addColorStop(.30,'#ffedc9c9')
+  waist.addColorStop(.59,'#b7835e6c')
+  waist.addColorStop(.77,'#ffedbfa6')
+  waist.addColorStop(1,'#ffe9bb1a')
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0,0,width,height)
+  ctx.moveTo(dial.x+dial.radius,height-dial.y)
+  ctx.arc(dial.x,height-dial.y,dial.radius,0,Math.PI*2)
+  ctx.clip('evenodd')
+  ctx.beginPath()
+  for (let i=0;i<=84;i++) {
+    const s=start+(finish-start)*i/84
+    const x=width*(-.068+1.14*s+.073*Math.sin(s*8.6+time*.21)*Math.sin(s*Math.PI))
+    const y=height*(.57-.203*Math.exp(-(((s-.24)/.19)**2))+.146*Math.exp(-(((s-.55)/.164)**2))
+      -.084*Math.exp(-(((s-.9)/.16)**2))+gust*Math.sin(s*7.2-.32))
+    if(i===0) ctx.moveTo(x,y)
+    else ctx.lineTo(x,y)
+  }
+  ctx.lineCap='round'
+  ctx.globalAlpha=.39+.27*reach
+  ctx.lineWidth=span*.054
+  ctx.strokeStyle=waist
+  ctx.stroke()
+  ctx.globalAlpha=.36*reach
+  ctx.lineWidth=Math.max(1.1,span*.024)
+  ctx.stroke()
+  ctx.restore()
+}
+
 export function drawLandingParticles(
   ctx: CanvasRenderingContext2D, era: Era['id'], age: number,
   w: number, h: number, particles: Particle[],

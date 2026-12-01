@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { eras } from '../../data/eras'
 import { artAt, atmosphereAt, materialProgress, nearestHour, smooth } from '../../data/choreography'
 import type { ClockMotion } from '../../data/choreography'
-import { drawActParticles, drawLandingParticles, drawParticles, particlesByEra } from './particles'
+import { drawActParticles, drawFearlessSilk, drawLandingParticles, drawParticles, particlesByEra } from './particles'
 import { createBubbleField, drawFlatBubbles } from './effects/bubbleField'
 import { drawFallbackAtmosphere } from './effects/fallbackAtmosphere'
 import type { CelestialPose } from './effects/celestial'
@@ -90,6 +90,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       const gpu = !reduced && renderer?.available() ? renderer : null
 
       ctx.clearRect(0,0,view.width,view.height)
+      if (!gpu && performer === 1) drawFearlessSilk(ctx,view.width,view.height,arrival,time,dial)
       const indices = blend.from === blend.to ? [blend.to] : [blend.from, blend.to]
       for (const index of indices) {
         const weight = weightOf(index,blend)
@@ -117,7 +118,8 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
         if (!reduced) bubbles.drawPops(ctx,view,bubbleWeight)
       }
       root.dataset.livingGpu = String(Boolean(gpu))
-      root.dataset.webglFront = String(Boolean(gpu && pose && [3,4,6,8,11].includes(pose.index)))
+      root.dataset.webglFront = gpu && pose?.index === 1 ? 'fearless'
+        : String(Boolean(gpu && pose && [3,4,6,8,11].includes(pose.index)))
       back.dataset.renderer = reduced ? 'static' : gpu ? 'webgl' : 'canvas'
       front.dataset.bubblePops = String(bubbles.popCount)
       if (gpu) {

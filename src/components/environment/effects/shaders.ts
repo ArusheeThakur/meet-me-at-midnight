@@ -11,7 +11,7 @@ export const screenVertex = `
 export const atmosphereFragment = `
   varying vec2 vUv;
   uniform float uTime, uAspect, uMix, uFrom, uTo, uPresence, uPerformer;
-  uniform vec3 uPointer;
+  uniform vec3 uPointer, uDial;
   ${fieldNoise}
 
   vec2 flow(vec2 p,float t) {
@@ -42,12 +42,18 @@ export const atmosphereFragment = `
     }
 
     if (era==1.) {
-      vec2 origin=vec2(uAspect*.22,1.04);
-      float rays=cone(p,origin,.67,.16)+cone(p,origin,.25,.11)*.55
-                 +cone(p,origin,-.22,.099)*.37;
-      float shiver=grainField(vec2(atan(p.y-origin.y,p.x-origin.x)*36.-t*.43,t*.17));
-      float sun=gaussian(length((p-origin)*vec2(1.,.78)),.62);
-      return vec4(mix(vec3(.78,.51,.25),vec3(1.,.92,.69),shiver),rays*shiver*.41 + sun*.13);
+      vec2 origin=vec2(uAspect*.215,1.055);
+      float shift=.12*(valueNoise(vec2(t*.13,21.))-.5);
+      float rays=cone(p,origin,.67+shift,.12)+cone(p,origin,.27+shift,.069)*.53
+                 +cone(p,origin,-.15+shift,.095)*.34;
+      float shiver=grainField(vec2(atan(p.x-origin.x,origin.y-p.y)*37.-t*.17,t*.115));
+      float sun=gaussian(length((p-origin)*vec2(1.,.78)),.61);
+      float nimbus=gaussian(uv.x-.51,.41)*gaussian(uv.y-.55,.36);
+      float mistBank=gaussian(uv.y-.22-.069*sin(uv.x*6.-.1*t),.13+mist*.094);
+      float swell=smoothstep(.47,.94,valueNoise(vec2(t*.105,5.))) * .085;
+      float haze=mistBank*mist*(.20+.18*(1.-presence));
+      return vec4(mix(vec3(.89,.70,.51),vec3(1.,.93,.79),shiver*.65+nimbus*.25),
+        rays*shiver*.41 + sun*.11 + nimbus*(.065+swell)+haze);
     }
 
     if (era==2.) {
@@ -148,7 +154,12 @@ export const atmosphereFragment = `
     if (uMix<.998) a=atmosphere(uFrom,vUv);
     if (uMix>.002) b=atmosphere(uTo,vUv);
     float alpha=mix(a.a,b.a,uMix);
-    gl_FragColor=vec4(mix(a.rgb*a.a,b.rgb*b.a,uMix)/max(.0001,alpha),alpha);
+    vec3 color=mix(a.rgb*a.a,b.rgb*b.a,uMix)/max(.0001,alpha);
+    if(uPerformer==1.) {
+      float radius=length((vUv-uDial.xy)*vec2(uAspect,1.));
+      alpha*=smoothstep(uDial.z-.001,uDial.z+.004,radius);
+    }
+    gl_FragColor=vec4(color,alpha);
   }
 `
 

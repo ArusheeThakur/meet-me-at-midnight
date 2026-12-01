@@ -52,11 +52,10 @@ export const eraArtwork = {
     place('firefly-cream', 'middle', [18, 51, 3.8], [11, 46, 7], 'bloom', 'firefly', { delay: .94, direction: -1 }),
   ],
   fearless: [
-    place('castle-in-golden-mist', 'distance', [83, 36, 31], [91, 25, 56], 'mist', 'still', { opacity: .68, delay: .13 }),
-    place('gilded-bough', 'middle', [11, 24, 25], [6, 20, 41], 'grow', 'sway', { direction: -1, rotation: -17 }),
-    place('gold-scrollwork', 'distance', [51, 10, 17], [51, 13, 26], 'bloom', 'still', { opacity: .70, delay: .38 }),
-    place('white-horse', 'foreground', [19, 65, 34], [13, 65, 52], 'horse', 'horse', { rotation: -4, delay: .29 }),
-    place('golden-flower-garland', 'foreground', [87, 80, 37], [94, 79, 53], 'grow', 'sway', { rotation: -5, delay: .44 }),
+    place('castle-in-golden-mist', 'distance', [83, 37, 37], [81, 24, 64], 'mist', 'still', { opacity: .87, delay: .44, parallax: .12 }),
+    place('gilded-bough', 'middle', [2, 20, 23], [-8, 22, 45], 'mist', 'sway', { direction: -1, rotation: -31, opacity: .45, delay: .51 }),
+    place('golden-flower-garland', 'foreground', [95, 94, 36], [103, 95, 49], 'mist', 'sway', { rotation: -5, opacity: .76, delay: .52 }),
+    place('golden-flower-garland', 'foreground', [2, 93, 30], [-4, 94, 46], 'mist', 'sway', { scaleX: -1, rotation: 9, opacity: .57, delay: .59 }),
   ],
   'speak-now': [
     place('wisteria-garden', 'distance', [50, 50, 100], [50, 50, 100], 'mist', 'still', { parallax: 0 }),
@@ -141,7 +140,6 @@ const folders = eras.map(({ id }) => id === 'poets' ? 'tortured-poets' : id)
 
 const liveReplacements = new Set([
   'blue-green-butterfly', 'firefly-gold', 'firefly-amber', 'firefly-lemon', 'firefly-cream',
-  'white-horse', 'gilded-bough', 'gold-scrollwork', 'golden-flower-garland',
   'crimson-silk-scarf', 'russet-maple-leaf', 'small-maple-leaf', 'amber-maple-leaf',
   'seagull', 'paper-airplane', 'polaroid-pair', 'hanging-mirrorball',
   'trailing-ivy', 'curved-ivy-branch', 'looping-golden-thread', 'ornate-crescent-moon', 'ringed-planet',

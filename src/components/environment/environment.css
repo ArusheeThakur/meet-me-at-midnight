@@ -44,11 +44,11 @@
 }
 
 .environment__scene[data-era='fearless'] {
-  --sky-top: #715640;
-  --sky-bloom: #ba8c53;
-  --sky-light: #f9dca0;
-  --sky-foot: #503627;
-  --sky-location: 60% 38%;
+  background:
+    radial-gradient(ellipse 48% 59% at 36% 40%, #ffebc9 1%, #c89f74 55%, transparent 100%),
+    radial-gradient(ellipse 39% 54% at 85% 43%, #e2be91, #b8906b80 61%, transparent),
+    radial-gradient(ellipse 53% 23% at 57% 93%, #ac78565e, transparent),
+    linear-gradient(163deg, #634c47 0%, #94705a 56%, #47322e 100%);
 }
 
 .environment__scene[data-era='speak-now'] {
@@ -617,6 +617,44 @@
   mask-image: radial-gradient(circle at var(--dial-x, 50%) var(--dial-y, 46%),
     transparent calc(var(--dial-size, var(--clock-size)) * .424),
     #000 calc(var(--dial-size, var(--clock-size)) * .499));
+}
+
+.experience[data-webgl-front='fearless'] .environment__fluid--webgl {
+  z-index: 3;
+}
+
+[data-art-era='fearless'] .artwork__entrance[data-entrance='mist'] {
+  transform: none !important;
+}
+
+[data-art-era='fearless'] [data-art='castle-in-golden-mist'] .artwork__entrance {
+  mask-image: radial-gradient(ellipse 70% 85% at 58% 47%,
+    #000 calc(var(--reveal, 100%) * 1.38 - 28%), transparent calc(var(--reveal, 100%) * 1.38 + 10%));
+}
+
+[data-art-era='fearless'] [data-art='castle-in-golden-mist'] .artwork__ambient::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 55.5% 31%, #fff1c4cf, transparent 1.6%),
+    radial-gradient(ellipse at 62.2% 43.4%, #ffe8a1ec, transparent 1.1%),
+    radial-gradient(ellipse at 67.3% 45.1%, #ffe1a5cc, transparent 1.6%),
+    radial-gradient(ellipse at 56.8% 45.6%, #fff3c5e3, transparent 1.48%);
+  mix-blend-mode: screen;
+  opacity: .56;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-art-era='fearless'] [data-art='castle-in-golden-mist'] .artwork__ambient::after {
+    animation: fearless-windowlight 11s ease-in-out infinite;
+  }
+}
+
+@keyframes fearless-windowlight {
+  0%, 100% { opacity: .52; }
+  38% { opacity: .83; }
+  71% { opacity: .41; }
 }
 
 .artwork[data-art='silver-serpent'] .artwork__sheen[data-highlight='silver'] {

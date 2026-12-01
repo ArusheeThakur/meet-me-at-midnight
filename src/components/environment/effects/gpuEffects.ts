@@ -7,6 +7,7 @@ import { createBotanicals } from './botanicals'
 import { createCelestial } from './celestial'
 import type { CelestialPose } from './celestial'
 import { createEvermoreWoodland } from './evermoreWoodland'
+import { createFearless } from './fearless'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
@@ -40,7 +41,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     uniforms: {
       uTime:{value:0}, uAspect:{value:1}, uMix:{value:1}, uFrom:{value:0}, uTo:{value:0},
       uPresence:{value:0}, uPerformer:{value:-1},
-      uPointer:{value:new Vector3(.5,.5,0)},
+      uPointer:{value:new Vector3(.5,.5,0)}, uDial:{value:new Vector3()},
     },
   })
   const background = new Mesh(sheet,atmosphere)
@@ -87,6 +88,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   let slowFrames = 0
   let steadyFrames = 0
   let woodland: ReturnType<typeof createEvermoreWoodland> | undefined
+  let fearless: ReturnType<typeof createFearless> | undefined
   let garden: ReturnType<typeof createSpeakNowGarden> | undefined
   let fireworks: ReturnType<typeof createSpeakNowFireworks> | undefined
 
@@ -136,6 +138,11 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     celestial.paint(frame.celestial,view,time,pointer)
     paintBubbles(frame)
     for (const effect of stages) effect.paint(stage)
+    if (stage.era === 1 && !fearless) {
+      fearless = createFearless()
+      scene.add(fearless.group)
+    }
+    fearless?.paint(stage)
     if (stage.era === 2 && !garden) {
       garden = createSpeakNowGarden()
       fireworks = createSpeakNowFireworks()
@@ -168,6 +175,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     uniforms.uPresence.value=stage.presence
     uniforms.uPerformer.value=stage.era
     uniforms.uPointer.value.set(pointer.x,1-pointer.y,pointer.strength)
+    if (stage.era === 1) uniforms.uDial.value.set(stage.dial.x/view.width,stage.dial.y/view.height,stage.dial.radius/view.height)
     renderer.render(scene,camera)
   }
 
@@ -182,6 +190,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       bubbles.dispose()
       celestial.dispose()
       for (const effect of stages) effect.dispose()
+      fearless?.dispose()
       garden?.dispose()
       fireworks?.dispose()
       woodland?.dispose()
