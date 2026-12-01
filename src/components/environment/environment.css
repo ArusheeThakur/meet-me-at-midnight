@@ -663,3 +663,12 @@
     #dcf7e7 var(--sheen-x), #98cbb3a6 calc(var(--sheen-x) + 4%),
     transparent calc(var(--sheen-x) + 13%));
 }
+
+.experience[data-webgl-front='coast'] .environment__fluid--webgl {
+  z-index: 3;
+}
+
+/* The physical splash provides the landing cue for the live ocean. */
+.experience[data-webgl-front='coast'] .stage-impact[data-impact-era='1989'] {
+  visibility: hidden;
+}

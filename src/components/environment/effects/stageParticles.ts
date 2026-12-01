@@ -5,7 +5,7 @@ import type { StageFrame } from './stageFrame'
 
 const dustVertex = `
   attribute vec4 mote;
-  uniform float uTime,uEra,uForm,uSurge,uDensity,uImpact,uLeaving;
+  uniform float uTime,uEra,uForm,uDensity,uImpact,uLeaving;
   uniform vec2 uPointer;
   varying float vAlpha,vKind,vSeed,vAngle;
   varying vec3 vPigment;
@@ -43,15 +43,6 @@ const dustVertex = `
       radius=1.6+a*5.7;
       tint=mix(vec3(.94,.39,.24),vec3(1.,.78,.48),b);
       opacity*=pulse*.49;kind=1.;
-    } else if(uEra==4.) {
-      float side=mod(id,2.)<.5?-1.:1.;
-      cycle=fract(a+t*(.13+.21*c));
-      x=.5+side*(.12+b*.28+cycle*.11)+sway*.075;
-      float jet=sin(cycle*3.1416)*(.14+.17*c)*uForm;
-      y=.08+c*.25+jet+.12*uSurge*b-cycle*cycle*.19;
-      radius=2.+c*6.+uSurge*2.;
-      opacity*=pow(1.-cycle,1.34)*(.30+.52*uSurge);
-      tint=mix(vec3(.81,.94,1.),vec3(1.,.96,.81),b);
     } else if(uEra==5.) {
       x=b+sway*.16+uPointer.x*.045;
       y=.08+c*.75+sin(t*.38+a*31.)*.04+.17*cycle;
@@ -137,7 +128,7 @@ const dustFragment = `
   }
 `
 
-const budgets = [94,0,58,62,74,53,74,83,62,0,45,81]
+const budgets = [94,0,58,62,0,53,74,83,62,0,45,81]
 
 export function createStageParticles() {
   const geometry = new BufferGeometry()
@@ -150,7 +141,7 @@ export function createStageParticles() {
   const material=new ShaderMaterial({
     vertexShader:dustVertex,fragmentShader:dustFragment,depthWrite:false,depthTest:false,transparent:true,
     uniforms:{
-      uTime:{value:0},uEra:{value:0},uForm:{value:0},uSurge:{value:0},uDensity:{value:1},uImpact:{value:0},
+      uTime:{value:0},uEra:{value:0},uForm:{value:0},uDensity:{value:1},uImpact:{value:0},
       uLeaving:{value:0},uPointer:{value:new Vector2()},
     },
   })
@@ -158,7 +149,7 @@ export function createStageParticles() {
   points.renderOrder=3.34
   points.frustumCulled=false
 
-  function paint({era,presence,view,pointer,time,surge,impactAge,leaving}:StageFrame,density:number) {
+  function paint({era,presence,view,pointer,time,impactAge,leaving}:StageFrame,density:number) {
     const limit=budgets[era]??0
     points.visible=limit>0&&presence>.004
     if(!points.visible) return
@@ -167,7 +158,6 @@ export function createStageParticles() {
     uniforms.uTime.value=time
     uniforms.uEra.value=era
     uniforms.uForm.value=presence
-    uniforms.uSurge.value=surge
     uniforms.uImpact.value=Math.max(0,1-impactAge*.48)
     uniforms.uLeaving.value=leaving?1:0
     uniforms.uDensity.value=density

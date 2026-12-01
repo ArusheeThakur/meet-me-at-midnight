@@ -58,7 +58,8 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   const botanicals = createBotanicals()
   const specular = createSpecularObjects()
   const particles = createStageParticles()
-  const stages = [sculpturalWater, ribbons, botanicals, specular]
+  const stages = [ribbons, botanicals, specular]
+  scene.add(sculpturalWater.group)
   for (const effect of stages) {
     effect.group.visible = false
     scene.add(effect.group)
@@ -166,7 +167,9 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       steadyFrames = 0
       resizeRenderer()
     }
-    particles.paint(stage,renderer.getPixelRatio())
+    const density = renderer.getPixelRatio()
+    sculpturalWater.paint(stage,density)
+    particles.paint(stage,density)
     const uniforms = atmosphere.uniforms
     uniforms.uTime.value=time
     uniforms.uFrom.value=blend.from
@@ -175,7 +178,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     uniforms.uPresence.value=stage.presence
     uniforms.uPerformer.value=stage.era
     uniforms.uPointer.value.set(pointer.x,1-pointer.y,pointer.strength)
-    if (stage.era === 1) uniforms.uDial.value.set(stage.dial.x/view.width,stage.dial.y/view.height,stage.dial.radius/view.height)
+    if (stage.era === 1 || stage.era === 4) uniforms.uDial.value.set(stage.dial.x/view.width,stage.dial.y/view.height,stage.dial.radius/view.height)
     renderer.render(scene,camera)
   }
 
@@ -189,6 +192,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       bubbleMaterial.dispose()
       bubbles.dispose()
       celestial.dispose()
+      sculpturalWater.dispose()
       for (const effect of stages) effect.dispose()
       fearless?.dispose()
       garden?.dispose()

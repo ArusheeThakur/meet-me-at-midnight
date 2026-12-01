@@ -119,7 +119,8 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       }
       root.dataset.livingGpu = String(Boolean(gpu))
       root.dataset.webglFront = gpu && pose?.index === 1 ? 'fearless'
-        : String(Boolean(gpu && pose && [3,4,6,8,11].includes(pose.index)))
+        : gpu && atCoast ? 'coast'
+        : String(Boolean(gpu && pose && [3,6,8,11].includes(pose.index)))
       back.dataset.renderer = reduced ? 'static' : gpu ? 'webgl' : 'canvas'
       front.dataset.bubblePops = String(bubbles.popCount)
       if (gpu) {
@@ -134,10 +135,10 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       }
 
       if (!reduced) {
-        if (pose && pose.act !== 'rest' && (!gpu || [4,9,11].includes(pose.index))) {
+        if (pose && pose.act !== 'rest' && (!gpu || [9,11].includes(pose.index))) {
           drawActParticles(ctx,eras[pose.index].id,pose.act,arrival,view.width,view.height,particlesByEra[pose.index])
         }
-        if (impactAge < 1.85 && (!gpu || [4,9,11].includes(settled))) {
+        if (impactAge < 1.85 && (!gpu || [9,11].includes(settled))) {
           drawLandingParticles(ctx,eras[settled].id,impactAge,view.width,view.height,particlesByEra[settled])
         }
       }
@@ -230,7 +231,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
           root.classList.remove('experience--bubble-hover')
         }
       }
-      if (weightOf(coast,blend) > .48 && pointer.y > .723) {
+      if (renderedEra === coast && pointer.y > .723) {
         pointer.impulseX = pointer.x
         pointer.impulseY = pointer.y
         pointer.impulseAge = 0

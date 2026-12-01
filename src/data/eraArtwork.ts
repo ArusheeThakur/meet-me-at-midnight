@@ -74,8 +74,6 @@ export const eraArtwork = {
     place('dune-grass-left', 'foreground', [0, 87, 15], [-5, 88, 27], 'grow', 'sway', { rotation: -12, direction: -1, delay: .22, opacity: .59 }),
     place('dune-grass-right', 'foreground', [100, 84, 15], [104, 86, 27], 'grow', 'sway', { rotation: 5, delay: .24, opacity: .62 }),
     place('seagull', 'middle', [24, 27, 32], [19, 25, 57], 'flight', 'flight', { rotation: -10, delay: .11 }),
-    place('paper-airplane', 'middle', [81, 31, 15], [79, 31, 23], 'flight', 'orbit', { rotation: -8, delay: .46 }),
-    place('polaroid-pair', 'foreground', [82, 69, 22], [88, 70, 32], 'paper', 'paper', { rotation: 14, delay: .38 }),
   ],
   reputation: [
     place('silver-serpent', 'middle', [50, 46, 48], [50, 46, 115], 'coil', 'still', {
@@ -141,7 +139,7 @@ const folders = eras.map(({ id }) => id === 'poets' ? 'tortured-poets' : id)
 const liveReplacements = new Set([
   'blue-green-butterfly', 'firefly-gold', 'firefly-amber', 'firefly-lemon', 'firefly-cream',
   'crimson-silk-scarf', 'russet-maple-leaf', 'small-maple-leaf', 'amber-maple-leaf',
-  'seagull', 'paper-airplane', 'polaroid-pair', 'hanging-mirrorball',
+  'seagull', 'hanging-mirrorball',
   'trailing-ivy', 'curved-ivy-branch', 'looping-golden-thread', 'ornate-crescent-moon', 'ringed-planet',
   'vertical-ink-blooms', 'spreading-ink-bloom', 'fountain-pen-and-ink', 'grand-feather-fan', 'art-deco-gold-star',
 ])

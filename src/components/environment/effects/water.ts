@@ -1,164 +1,171 @@
 import {
-  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial,
-  PlaneGeometry, ShaderMaterial, Vector2, Vector3,
+  BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh,
+  PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4,
 } from 'three'
 import { smooth } from '../../../data/choreography'
-import { fieldNoise } from './stageFrame'
+import { seededRandom } from '../../../data/geometry'
+import { createSeaSpray } from './seaSpray'
 import type { StageFrame } from './stageFrame'
+import { oceanFragment, oceanVertex } from './waterSurface'
 
-const waterVertex = `
-  uniform vec2 uSize;
-  uniform float uTime, uForm, uSurge, uBank;
-  uniform vec3 uRipple;
-  varying vec2 vUv;
-  varying vec3 vSurface;
-  varying float vCrest;
-  ${fieldNoise}
+const gullVertex = `
+  uniform vec4 uBird;
+  varying vec2 vWing;
   void main() {
-    vUv=uv;
-    float u=uv.x, v=uv.y;
-    float direction=uBank<.5? -1. : 1.;
-    float center=.23+uBank*.28+.035*sin(uTime*.24+uBank*4.);
-    float lobe=gaussian(u-center,.217+uBank*.028);
-    float curl=grainField(vec2(u*5.7-uTime*.10,uBank*5.6+v*1.7));
-    float peak=(.30*lobe+.062*curl+.028*sin(u*9.+uTime*.41))*(.85+uSurge*.55);
-    float fold=sin(v*2.23);
-    float curlBack=smoothstep(.73,1.,v);
-    float x=mix(-.16,1.16,u)+direction*(.077*lobe*fold-.08*curlBack*lobe);
-    float y=-.18+fold*(.25+peak)+v*.062-.051*uBank-.066*curlBack*lobe;
-    y+=(curl-.5)*(.031+.036*lobe)*smoothstep(.29,1.,v);
-    y-=pow(1.-uForm,1.1)*(.40+.22*lobe);
-    float z=(v*.31+lobe*fold*.72-.12*uBank+curl*.11)*uSize.y*.232;
-    if (uRipple.z<1.35) {
-      vec2 delta=(vec2(x,y)-uRipple.xy)*vec2(uSize.x/uSize.y,1.);
-      float distanceToTouch=length(delta);
-      float ripple=gaussian(distanceToTouch-uRipple.z*.115,.016);
-      y+=ripple*.011*sin(distanceToTouch*133.-10.*uRipple.z)*(1.-uRipple.z/1.35);
-    }
-    vCrest=peak;
-    vSurface=vec3(x*uSize.x,y*uSize.y,z);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(vSurface,1.);
+    vec3 p=position;
+    float span=abs(p.x);
+    float raised=span*span*uBird.x;
+    p.y+=raised*sign(p.z)+span*.13;
+    p.x*=1.-abs(raised)*.48;
+    p.y+=p.z*.38;
+    vWing=vec2(span,uBird.y);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p.xy,0.,1.);
+  }
+`
+const gullFragment = `
+  varying vec2 vWing;
+  void main() {
+    vec3 feather=mix(vec3(.98,.965,.882),vec3(.50,.63,.68),smoothstep(.51,1.,vWing.x)*.87);
+    gl_FragColor=vec4(feather,vWing.y);
   }
 `
 
-const waterFragment = `
-  uniform float uTime, uForm, uSurge, uBank;
-  varying vec2 vUv;
-  varying vec3 vSurface;
-  varying float vCrest;
-  ${fieldNoise}
-  void main() {
-    vec2 uv=vUv;
-    vec2 tide=vec2(uv.x*16.,uv.y*9.)+vec2(-uTime*.12,uTime*.28);
-    float swash=grainField(tide+vec2(1.4,-1.8)*valueNoise(tide*.67+1.43));
-    float scallop=valueNoise(tide*1.43+swash);
-    vec3 normal=normalize(cross(dFdx(vSurface),dFdy(vSurface)));
-    normal=normalize(normal+vec3((swash-.5)*.26,(scallop-.5)*.29,0.));
-    if (normal.z<0.) normal=-normal;
-    vec3 sun=normalize(vec3(.62,.34,.69));
-    float fresnel=.048+.78*pow(1.-max(0.,normal.z),2.5);
-    float gleam=pow(max(dot(normal,normalize(sun+vec3(0.,0.,1.))),0.),11.);
-    float sheen=pow(max(dot(normal,normalize(sun+vec3(0.,0.,1.))),0.),4.);
-    float lace=grainField(tide*vec2(2.27,1.64)+swash*2.02);
-    float filigree=1.-smoothstep(.03,.17,abs(lace-.50));
-    float lip=.727+.061*swash-.044*vCrest;
-    float foamLine=gaussian(uv.y-lip,.044+vCrest*.044)*smoothstep(.22,.62,swash+.17*scallop);
-    float wake=gaussian(uv.y-.56-.105*swash,.096)*filigree*smoothstep(.37,.69,swash+scallop*.13);
-    float foam=min(1.,(foamLine*1.12+wake*.62)*(1.+uSurge*.24));
-    float currents=sin(uv.x*64.+uv.y*17.+2.4*scallop-uTime*.67);
-    float crossed=sin(uv.x*39.-uv.y*25.+2.7*swash+uTime*.57);
-    float filaments=pow(.5+.25*currents+.25*crossed,4.5)*smoothstep(.09,.62,uv.y);
-    float sugar=gleam*(.27+.73*filaments)+foam*.22;
-    vec3 lapis=vec3(.14,.35,.48), powder=vec3(.51,.77,.90);
-    vec3 surface=mix(lapis,powder,clamp(.26+swash*.37+normal.y*.34+fresnel*.49,0.,1.));
-    surface=mix(surface,vec3(.91,.94,.91),gleam*.54+sheen*.12);
-    surface=mix(surface,vec3(.97,.985,.93),clamp(foam*.87+sugar*.45+filaments*.21,0.,1.));
-    float hem=smoothstep(.03,.23,uv.y)*(1.-smoothstep(.90,1.,uv.y));
-    float edge=smoothstep(.003,.14,uv.x)*(1.-smoothstep(.87,.995,uv.x));
-    float alpha=clamp((.31+.37*fresnel+.70*foam+.27*gleam)*hem*edge*(1.-.18*uBank),0.,.88);
-    gl_FragColor=vec4(surface,alpha*smoothstep(.035,.35,uForm));
-  }
-`
-
-function foldedPlane() {
-  const nose = [1.4, 0, .08]
-  const tail = [-.94, 0, -.18]
-  const ridge = [.17, 0, .39]
-  const left = [-.92, .77, .035]
-  const right = [-.92, -.77, .035]
-  const midLeft = [-.49, .26, -.08]
-  const midRight = [-.49, -.26, -.08]
-  const faces = [
-    [nose, left, midLeft, [.855,.89,.892]],
-    [nose, right, midRight, [.987,.963,.866]],
-    [nose, midLeft, ridge, [.927,.938,.907]],
-    [nose, ridge, midRight, [.65,.726,.736]],
-    [ridge, midLeft, tail, [.764,.798,.795]],
-    [ridge, tail, midRight, [.888,.891,.836]],
+function gullGeometry() {
+  const points:number[]=[]
+  const outline=[
+    [0,.115,0,-.26],[.21,.17,.19,-.12],[.46,.21,.32,-.033],
+    [.68,.19,.45,.06],[.89,.12,.52,.10],[1.,.06,.53,.06],
   ]
-  const geometry = new BufferGeometry()
-  const positions = faces.flatMap(([a,b,c]) => [...a,...b,...c])
-  const colors = faces.flatMap((face) => [...face[3],...face[3],...face[3]])
-  geometry.setAttribute('position', new Float32BufferAttribute(positions,3))
-  geometry.setAttribute('color', new Float32BufferAttribute(colors,3))
+  for(const side of [-1,1]) {
+    for(let i=1;i<outline.length;i++) {
+      const [x,a,z,b]=outline[i-1]
+      const [nx,na,nz,nb]=outline[i]
+      const front=[side*x,a,side*z]
+      const back=[side*x,b,side*z-.12]
+      const nextFront=[side*nx,na,side*nz]
+      const nextBack=[side*nx,nb,side*nz-.12]
+      points.push(...front,...back,...nextFront,...nextFront,...back,...nextBack)
+    }
+  }
+  const geometry=new BufferGeometry()
+  geometry.setAttribute('position',new Float32BufferAttribute(points,3))
   return geometry
 }
 
+const random=seededRandom(2051989)
+const events=Array.from({length:21},()=>({interval:10+random()*13,strength:.54+random()*.38,seed:random()}))
+const quiet={age:Infinity,strength:0,seed:.5}
+
 export function createWater() {
-  const group = new Group()
-  const surface = new PlaneGeometry(2,2,76,30)
-  const sheets = [1, .48, 0].map((bank,i) => {
-    const material = new ShaderMaterial({
-      vertexShader: waterVertex, fragmentShader: waterFragment, transparent: true, side: DoubleSide,
-      depthWrite: false, depthTest: false, forceSinglePass: true,
-      uniforms: {
-        uSize: { value: new Vector2(1,1) }, uTime: { value: 0 }, uForm: { value: 0 },
-        uSurge: { value: 0 }, uBank: { value: bank }, uRipple: { value: new Vector3(.5,.5,100) },
-      },
-    })
-    const mesh = new Mesh(surface, material)
-    mesh.renderOrder = 1 + i * .15
-    mesh.frustumCulled = false
-    group.add(mesh)
-    return material
+  const group=new Group()
+  const detailed=new PlaneGeometry(2,2,166,113)
+  const compact=new PlaneGeometry(2,2,108,77)
+  const uniforms={
+    uView:{value:new Vector2(1,1)},uDial:{value:new Vector3()},
+    uEvent:{value:new Vector4()},uRipple:{value:new Vector3(.5,.5,100)},
+    uTime:{value:0},uTide:{value:0},uWake:{value:0},
+  }
+  const material=new ShaderMaterial({
+    vertexShader:oceanVertex,fragmentShader:oceanFragment,uniforms,
+    transparent:true,side:DoubleSide,forceSinglePass:true,depthTest:false,depthWrite:false,
   })
-  const paper = foldedPlane()
-  const planes = [0,1,2].map((i) => {
-    const material = new MeshBasicMaterial({ vertexColors: true, side: DoubleSide, transparent: true, depthWrite: false })
-    const plane = new Mesh(paper,material)
-    plane.renderOrder = 2.4 + i * .1
-    group.add(plane)
-    return plane
+  const ocean=new Mesh(detailed,material)
+  ocean.frustumCulled=false
+  ocean.renderOrder=1.1
+  group.add(ocean)
+
+  const spray=createSeaSpray()
+  group.add(spray.points)
+  const birdGeometry=gullGeometry()
+  const gulls=Array.from({length:5},()=>{
+    const gull=new Mesh(birdGeometry,new ShaderMaterial({
+      vertexShader:gullVertex,fragmentShader:gullFragment,side:DoubleSide,forceSinglePass:true,
+      transparent:true,depthTest:false,depthWrite:false,uniforms:{uBird:{value:new Vector4()}},
+    }))
+    gull.renderOrder=1.2
+    group.add(gull)
+    return gull
   })
 
-  function paint(frame: StageFrame) {
-    group.visible = frame.era === 4 && frame.presence > .003
-    if (!group.visible) return
-    const { time, presence, pointer, surge, view:{width,height}, leaving } = frame
-    for (const { uniforms } of sheets) {
-      uniforms.uSize.value.set(width,height)
-      uniforms.uTime.value = time
-      uniforms.uForm.value = presence
-      uniforms.uSurge.value = surge
-      uniforms.uRipple.value.set(pointer.impulseX,1-pointer.impulseY,pointer.impulseAge)
+  let landingTime:number|null=null
+  let eventIndex=0
+  let nextBreak=Infinity
+
+  function breaker(frame:StageFrame) {
+    const {impactAge,time,leaving,presence}=frame
+    if(Number.isFinite(impactAge) && (landingTime===null || impactAge<.12 && time-landingTime>.3)) {
+      landingTime=time-impactAge
+      eventIndex=0
+      nextBreak=time+events[0].interval
     }
-    for (let i = 0; i < planes.length; i++) {
-      const plane = planes[i]
-      const drift = time*(.106+i*.024) + [2.1,.71,5.18][i]
-      const bank = i === 0 ? -1 : 1
-      const flight = smooth(i*.105+.18,1,presence)
-      const x = .5+bank*(.29+Math.cos(drift)*.083)
-      const y = [.72,.68,.82][i]+Math.sin(drift*.81)*.052
-      plane.position.set((x+bank*(1-flight)*.39)*width,(y+(1-flight)*(leaving?.20:-.15))*height,35+i*5)
-      plane.rotation.set(.49+Math.sin(drift*.76)*.4, -.27+Math.sin(drift)*.41, .12+Math.sin(drift*.91)*.35)
-      plane.scale.setScalar(Math.min(width*.027,height*.047)*[1,.64,.33][i])
-      plane.material.opacity = smooth(0,.23,flight)*[.94,.84,.52][i]
+    if(landingTime===null) {
+      if(!leaving && presence>.48) return { age:-1.7+1.7*smooth(.49,1,presence),strength:1,seed:.32 }
+      return quiet
+    }
+    const sinceLanding=time-landingTime
+    if(sinceLanding<3.45) return {age:sinceLanding,strength:1,seed:.32}
+    if(time-nextBreak>3.45) {
+      eventIndex=(eventIndex+1)%events.length
+      nextBreak=time+events[eventIndex].interval
+    }
+    if(time>=nextBreak-(leaving?0:1.7)) {
+      const event=events[eventIndex]
+      return {age:time-nextBreak,strength:event.strength,seed:event.seed}
+    }
+    return quiet
+  }
+
+  function paint(frame:StageFrame,density:number) {
+    group.visible=frame.era===4&&frame.presence>.003
+    if(!group.visible) {
+      landingTime=null
+      return
+    }
+    const {time,presence,view:{width,height},dial,pointer}=frame
+    const {age,strength,seed}=breaker(frame)
+    const approach=smooth(-1.7,.17,age)
+    const release=1-smooth(.25,1.68,age)
+    const energy=strength*smooth(.15,.88,presence)
+    const build=approach*release
+    const rimHeight=(dial.y-dial.radius*.78)/height
+    const heightToRim=Math.max(.14,rimHeight-.133)
+    const curl=smooth(-.59,.23,age)*(1-smooth(.68,1.82,age))
+    const depth=.024+smooth(-.44,1.82,age)*.62
+    const wash=smooth(.06,.46,age)*(1-smooth(.83,2.91,age))*energy
+    uniforms.uView.value.set(width,height)
+    uniforms.uDial.value.set(dial.x/height,dial.y/height,dial.radius/height)
+    uniforms.uTime.value=time
+    uniforms.uTide.value=smooth(0,1,presence)
+    uniforms.uEvent.value.set(build*heightToRim*1.98*energy,curl*energy,depth,seed)
+    uniforms.uWake.value=wash
+    uniforms.uRipple.value.set(pointer.impulseX*width/height,1-pointer.impulseY,pointer.impulseAge)
+    ocean.geometry=width<680||density<.83?compact:detailed
+    spray.paint(frame,age,strength,seed,density)
+
+    const birdSize=Math.min(width*.016,height*.033)
+    for(let i=0;i<gulls.length;i++) {
+      const gull=gulls[i]
+      const cycle=(.18+i*.173+time*(.014+i*.00071))%1
+      const phase=time*(.53+i*.077)+i*1.685
+      const size=birdSize*(.29+i*.16)
+      const opacity=smooth(.03,.12,cycle)*(1-smooth(.87,.98,cycle))*smooth(.32,.90,presence)
+      const x=(cycle*1.18-.09)*width
+      const y=(.61+i*.046+Math.sin(phase)*.018+Math.sin(cycle*Math.PI)*.06)*height
+      const clear=smooth(dial.radius-size,dial.radius+size*1.3,Math.hypot(x-dial.x,y-dial.y))
+      gull.position.set(x,y,0)
+      gull.scale.setScalar(size)
+      gull.rotation.z=.08+Math.cos(phase*.83)*.17
+      const glide=.33+.67*smooth(-.15,.72,Math.sin(phase*.59))
+      gull.material.uniforms.uBird.value.set(Math.sin(phase*3.83)*glide,opacity*clear*.77,0,0)
     }
   }
-  return { group, paint, dispose() {
-    surface.dispose()
-    paper.dispose()
-    sheets.forEach((material) => material.dispose())
-    planes.forEach(({material}) => material.dispose())
-  } }
+
+  return {group,paint,dispose(){
+    detailed.dispose()
+    compact.dispose()
+    material.dispose()
+    spray.dispose()
+    birdGeometry.dispose()
+    gulls.forEach(({material})=>material.dispose())
+  }}
 }

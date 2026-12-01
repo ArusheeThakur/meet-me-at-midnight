@@ -72,9 +72,14 @@ export const atmosphereFragment = `
     }
 
     if (era==4.) {
-      float light=gaussian(uv.x-.78,.22)*gaussian(uv.y-.51,.32);
-      float glare=gaussian(uv.y-.34+.12*sin(uv.x*4.9),.23)*mist;
-      return vec4(mix(vec3(.44,.71,.80),vec3(.99,.91,.76),light),.20*glare+.30*light);
+      vec2 cloudUV=vec2(uv.x*uAspect*2.35-t*.015,uv.y*9.9);
+      float clouds=grainField(cloudUV+2.1*flow(cloudUV*.49,t*.16));
+      float high=smoothstep(.38,.77,clouds)*gaussian(uv.y-.76+.085*uv.x,.28);
+      float light=gaussian(uv.x-.79,.26)*gaussian(uv.y-.62,.38);
+      float glare=gaussian(uv.y-.369+.013*mist,.101)*mist;
+      float cool=smoothstep(.0,.64,uv.x);
+      vec3 haze=mix(vec3(.81,.914,.942),vec3(1.,.953,.855),light*.69+cool*.16);
+      return vec4(haze,high*.30+glare*(.45-presence*.17)+light*.25);
     }
 
     if (era==5.) {
@@ -155,7 +160,7 @@ export const atmosphereFragment = `
     if (uMix>.002) b=atmosphere(uTo,vUv);
     float alpha=mix(a.a,b.a,uMix);
     vec3 color=mix(a.rgb*a.a,b.rgb*b.a,uMix)/max(.0001,alpha);
-    if(uPerformer==1.) {
+    if(uPerformer==1.||uPerformer==4.) {
       float radius=length((vUv-uDial.xy)*vec2(uAspect,1.));
       alpha*=smoothstep(uDial.z-.001,uDial.z+.004,radius);
     }
