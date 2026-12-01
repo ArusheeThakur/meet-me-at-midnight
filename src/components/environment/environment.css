@@ -672,3 +672,27 @@
 .experience[data-webgl-front='coast'] .stage-impact[data-impact-era='1989'] {
   visibility: hidden;
 }
+
+/* The engraved orbits stay visible under the procedural constellation paths. */
+.experience[data-living-gpu='true'] :is(.scene-map__constellations, .scene-map__stars) {
+  opacity: .16;
+}
+
+.experience[data-living-gpu='true'] [data-art='violet-nebula'] {
+  opacity: calc(var(--art-opacity) * .73);
+}
+
+.experience[data-opening='true'][data-living-gpu='true'] .environment__fluid--webgl {
+  opacity: 1;
+}
+
+.artwork[data-art='lavender-gemstone'] .artwork__ambient {
+  rotate: var(--midnights-turn, 0deg);
+}
+
+.artwork[data-art='lavender-gemstone'] .artwork__sheen {
+  --sheen-x: var(--midnights-light-x, 44%);
+  opacity: var(--midnights-facet, 0);
+  background: radial-gradient(ellipse 42% 36% at var(--sheen-x) 44%,
+    #fff2dc, #ecd2f5a1 26%, #baa3fb35 62%, transparent 100%);
+}

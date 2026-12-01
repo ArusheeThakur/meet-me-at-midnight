@@ -1,6 +1,9 @@
 import { DoubleSide, Group, Mesh, RingGeometry, ShaderMaterial, SphereGeometry } from 'three'
+import { smooth } from '../../../data/choreography'
+import { createAurora } from './aurora'
+import { createNightSky } from './nightSky'
 import { noise } from './simulation'
-import type { PointerField, Viewport } from './simulation'
+import type { StageFrame } from './stageFrame'
 
 const planetVertex = `
   varying vec3 vNormal;
@@ -90,10 +93,21 @@ const ringFragment = `
   }
 `
 
-export type CelestialPose = { opacity: number; action: 'enter' | 'exit' | 'rest'; progress: number }
+export type CelestialPose = {
+  opacity: number
+  action: 'enter' | 'exit' | 'rest'
+  progress: number
+  opening?: number
+  settled: boolean
+  impactAge: number
+  time: number
+}
 
 export function createCelestial() {
   const group = new Group()
+  const aurora=createAurora()
+  const sky=createNightSky()
+  group.add(aurora.group,sky.group)
   const planet = new Group()
   group.add(planet)
   const geometry = new SphereGeometry(1,52,36)
@@ -120,13 +134,28 @@ export function createCelestial() {
   group.add(moon)
   planet.add(globe,ring)
 
-  function paint(pose: CelestialPose | null, view: Viewport, time: number, pointer: PointerField) {
-    group.visible = Boolean(pose && pose.opacity > .006)
-    if (!pose || !group.visible) return
-    const { width, height } = view
+  let active=false
+
+  function paint(pose: CelestialPose | null, frame:StageFrame, density:number) {
+    group.visible=pose!==null
+    if (!pose) {
+      if(active) sky.reset()
+      active=false
+      return 0
+    }
+    active=true
+    const {pointer,view:{width,height}}=frame
+    const {time}=pose
+    const nightFrame={...frame,time}
     const small = width < 650
-    const moonArrival = pose.progress ** 1.09
-    const planetArrival = pose.progress ** (pose.action === 'exit' ? .83 : 1.33)
+    const skyPresence=pose.opening===undefined?pose.progress:smooth(.12,.79,pose.opening)
+    const auroraPresence=pose.opening===undefined?pose.progress:smooth(.45,.91,pose.opening)
+    const wave=sky.paint(nightFrame,skyPresence,density,pose.impactAge,pose.settled)
+    aurora.paint(nightFrame,auroraPresence,wave,density)
+    const moonArrival = smooth(.13,.98,pose.progress)
+    const planetArrival = smooth(.24,1,pose.progress)
+    moon.visible=moonArrival>.002
+    planet.visible=planetArrival>.002
     const moonTravel = 1 - moonArrival
     const planetTravel = 1 - planetArrival
     const moonSweep = Math.sin(moonArrival*Math.PI)
@@ -145,7 +174,7 @@ export function createCelestial() {
     const globeY = (small ? .727 : .696) + .018*Math.sin(planetOrbit) + dy*.019 - planetTravel*.14 + .074*planetSweep
     moon.position.set(left*width,moonY*height,12+2*Math.sin(moonOrbit))
     moon.scale.setScalar(moonSize)
-    moon.rotation.set(.04,.2+time*.024,-.19)
+    moon.rotation.set(.04+.038*noise(time*.11),.2+time*.021,-.19)
     planet.position.set(right*width,globeY*height,16+3*Math.sin(planetOrbit))
     planet.scale.setScalar(planetSize)
     planet.rotation.set(.20+.07*noise(time*.17+18),-.06,.275+.074*noise(time*.13+5))
@@ -156,10 +185,19 @@ export function createCelestial() {
     planetMaterial.uniforms.uVisibility.value = pose.opacity * Math.min(1, planetArrival * 1.44)
     ringMaterial.uniforms.uVisibility.value = pose.opacity * planetArrival ** 1.6
     for (const material of [moonMaterial,planetMaterial,ringMaterial]) material.uniforms.uTime.value = time
+    return auroraPresence * (.28 + wave*.72)
   }
 
   return {
     group, paint,
-    dispose() { geometry.dispose(); ringGeometry.dispose(); moonMaterial.dispose(); planetMaterial.dispose(); ringMaterial.dispose() },
+    dispose() {
+      aurora.dispose()
+      sky.dispose()
+      geometry.dispose()
+      ringGeometry.dispose()
+      moonMaterial.dispose()
+      planetMaterial.dispose()
+      ringMaterial.dispose()
+    },
   }
 }

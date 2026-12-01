@@ -2,6 +2,7 @@ import {
   DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Mesh,
   Object3D, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer,
 } from 'three'
+import { smooth } from '../../../data/choreography'
 import type { Bubble } from './bubbleField'
 import { createBotanicals } from './botanicals'
 import { createCelestial } from './celestial'
@@ -40,7 +41,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     depthTest:false, depthWrite:false, transparent:true,
     uniforms: {
       uTime:{value:0}, uAspect:{value:1}, uMix:{value:1}, uFrom:{value:0}, uTo:{value:0},
-      uPresence:{value:0}, uPerformer:{value:-1},
+      uPresence:{value:0}, uPerformer:{value:-1}, uIntroLight:{value:1}, uAurora:{value:0},
       uPointer:{value:new Vector3(.5,.5,0)}, uDial:{value:new Vector3()},
     },
   })
@@ -136,7 +137,6 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   function paint(frame: GpuFrame) {
     const { blend, stage } = frame
     const { time, pointer } = stage
-    celestial.paint(frame.celestial,view,time,pointer)
     paintBubbles(frame)
     for (const effect of stages) effect.paint(stage)
     if (stage.era === 1 && !fearless) {
@@ -168,10 +168,14 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       resizeRenderer()
     }
     const density = renderer.getPixelRatio()
+    const auroraLight=celestial.paint(frame.celestial,stage,density)
     sculpturalWater.paint(stage,density)
     particles.paint(stage,density)
     const uniforms = atmosphere.uniforms
     uniforms.uTime.value=time
+    const opening=frame.celestial?.opening
+    uniforms.uIntroLight.value=opening===undefined?1:smooth(.21,.87,opening)
+    uniforms.uAurora.value=auroraLight
     uniforms.uFrom.value=blend.from
     uniforms.uTo.value=blend.to
     uniforms.uMix.value=blend.mix

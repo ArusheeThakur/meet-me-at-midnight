@@ -10,7 +10,7 @@ export const screenVertex = `
 
 export const atmosphereFragment = `
   varying vec2 vUv;
-  uniform float uTime, uAspect, uMix, uFrom, uTo, uPresence, uPerformer;
+  uniform float uTime, uAspect, uMix, uFrom, uTo, uPresence, uPerformer, uIntroLight, uAurora;
   uniform vec3 uPointer, uDial;
   ${fieldNoise}
 
@@ -122,12 +122,16 @@ export const atmosphereFragment = `
     }
 
     if (era==9.) {
-      vec2 clouds=p*vec2(3.1,4.9)+vec2(.026*t,-.021*t);
-      float astral=grainField(clouds+1.78*flow(clouds*.56,t*.29));
-      float tail=gaussian(uv.y-.34-.26*uv.x-.095*sin(uv.x*7.2-t*.063),.23);
-      float halo=gaussian(length((uv-vec2(.71,.67))*vec2(1.5,1.)),.46)*.048;
-      return vec4(mix(vec3(.25,.21,.52),vec3(.66,.49,.83),astral),
-        smoothstep(.31,.81,astral)*tail*.34+halo);
+      vec2 clouds=p*vec2(3.7,7.2);
+      vec2 shear=flow(clouds*.39,t*.16)*3.2;
+      float high=grainField(clouds+shear+vec2(.021*t,-.013*t));
+      float deep=grainField(clouds*.69-shear*.38+vec2(-.011*t,.008*t));
+      float density=smoothstep(.31,.82,high*.73+deep*.34);
+      float band=gaussian(uv.y-.47-.23*sin(uv.x*3.72-.12),.25);
+      float backlight=gaussian(uv.x-.53,.43)*gaussian(uv.y-.55,.40);
+      vec3 shade=mix(vec3(.17,.20,.39),vec3(.58,.45,.76),density*.49+backlight*.28);
+      return vec4(shade+vec3(.11,.071,.18)*uAurora*deep,
+        density*band*.29+backlight*(.035+.045*deep+.076*uAurora));
     }
 
     if (era==10.) {
@@ -164,7 +168,7 @@ export const atmosphereFragment = `
       float radius=length((vUv-uDial.xy)*vec2(uAspect,1.));
       alpha*=smoothstep(uDial.z-.001,uDial.z+.004,radius);
     }
-    gl_FragColor=vec4(color,alpha);
+    gl_FragColor=vec4(color,alpha*uIntroLight);
   }
 `
 

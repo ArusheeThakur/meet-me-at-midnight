@@ -46,6 +46,10 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     let time = 0
     const opened = performance.now()
     let lastImpact: number | null = null
+    let openingProgress = 0
+    let firstMidnight = -Infinity
+    let midnightTime = 0
+    let midnightFrame = 0
     let renderedEra = -1
     let loverWeight = 0
     let blend: EraBlend = { from: motion.read().to, to: motion.read().to, mix: 1 }
@@ -79,9 +83,29 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       const pose = artAt(frame,reduced)
       const performer = pose?.index ?? -1
       const arrival = materialProgress(pose)
+      if (frame.opening === undefined && openingProgress > .84 && frame.settled && settled === midnights) {
+        firstMidnight = now
+      }
+      openingProgress = frame.opening ?? 0
+      const midnightImpact = Math.min(impactAge, (now - firstMidnight) / 1000)
+      if (pose?.index === midnights) {
+        // The celestial shaders are analytic. Keep their timing independent
+        // of the physics integration cap when the graphics device is slow.
+        if (midnightFrame) midnightTime += Math.min(.35, (now - midnightFrame) / 1000)
+        midnightFrame = now
+      } else midnightFrame = 0
       const celestial: CelestialPose | null = pose?.index === midnights ? {
         opacity: smooth(.04,.84,arrival), action: pose.act, progress: arrival,
+        opening: frame.opening, settled: frame.settled, impactAge: midnightImpact, time: midnightTime,
       } : null
+      if (pose?.index !== midnights || pose.act === 'exit') firstMidnight = -Infinity
+      if (celestial && !reduced) {
+        const catchLight = smooth(.13,.52,midnightImpact)*(1-smooth(.61,1.69,midnightImpact))
+        const reflection = .12 + .32 * Math.max(0,Math.sin(midnightTime*.61+.76)) ** 8
+        root.style.setProperty('--midnights-facet', `${(reflection+catchLight*.56)*arrival}`)
+        root.style.setProperty('--midnights-light-x', `${46+27*Math.sin(midnightTime*.32)}%`)
+        root.style.setProperty('--midnights-turn', `${1.85*Math.sin(midnightTime*.37)*arrival}deg`)
+      }
       const atCoast = pose?.index === coast
       const waterReveal = atCoast ? arrival : 0
       const surge = reduced || !atCoast ? 0 : pose.act === 'enter'
@@ -95,7 +119,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       for (const index of indices) {
         const weight = weightOf(index,blend)
         if (weight < .004) continue
-        if (gpu && index !== midnights) continue
+        if (gpu) continue
         const dawn = frame.opening === undefined || reduced ? 1 : smooth(.48,.98,frame.opening)
         const field = fields.get(index)
         if (field && !reduced) {
@@ -135,10 +159,10 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       }
 
       if (!reduced) {
-        if (pose && pose.act !== 'rest' && (!gpu || [9,11].includes(pose.index))) {
+        if (pose && pose.act !== 'rest' && (!gpu || pose.index === 11)) {
           drawActParticles(ctx,eras[pose.index].id,pose.act,arrival,view.width,view.height,particlesByEra[pose.index])
         }
-        if (impactAge < 1.85 && (!gpu || [9,11].includes(settled))) {
+        if (impactAge < 1.85 && (!gpu || settled === 11)) {
           drawLandingParticles(ctx,eras[settled].id,impactAge,view.width,view.height,particlesByEra[settled])
         }
       }
@@ -183,6 +207,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     function visibility() {
       window.cancelAnimationFrame(request)
       last = 0
+      midnightFrame = 0
       if (!reduced && !document.hidden) request = window.requestAnimationFrame(tick)
     }
 
@@ -275,6 +300,7 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       root.removeAttribute('data-living-gpu')
       root.removeAttribute('data-webgl-front')
       root.removeAttribute('data-living-paper')
+      for (const property of ['facet','light-x','turn']) root.style.removeProperty('--midnights-' + property)
       leave()
       document.removeEventListener('visibilitychange',visibility)
       root.removeEventListener('pointermove',move)
