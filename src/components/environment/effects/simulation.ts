@@ -36,3 +36,8 @@ export function noise(value: number) {
 export function approach(current: number, target: number, drag: number, dt: number) {
   return target + (current - target) * Math.exp(-drag * dt)
 }
+
+export function redGust(time:number) {
+  const lull = Math.max(0, (noise(time*.125+94.6)-.54)/.46)
+  return lull*lull*(.72+.28*noise(time*.58+12.1))
+}

@@ -217,15 +217,16 @@ export function ambientArtwork(ambient: HTMLElement, sheen: HTMLElement | null, 
   }
 
   if (sheen) {
+    const scales=placement.file==='silver-serpent'
     ambientLoop.fromTo(sheen, { opacity: 0, '--sheen-x': '19%' }, {
       keyframes: [
-        { opacity: .49, '--sheen-x': '47%', duration: 2.1 },
-        { opacity: 0, '--sheen-x': '86%', duration: 3.3 },
+        { opacity: scales ? .57 : .49, '--sheen-x': scales ? '56%' : '47%', duration: scales ? 2.9 : 2.1 },
+        { opacity: 0, '--sheen-x': scales ? '105%' : '86%', duration: scales ? 3.7 : 3.3 },
       ],
       ease: 'sine.inOut',
       delay: 1.1 + delay,
       repeat: -1,
-      repeatDelay: 4,
+      repeatDelay: scales ? 5.3 : 4,
     }, 0)
   }
   return ambientLoop

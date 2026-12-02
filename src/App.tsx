@@ -1,14 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import gsap from 'gsap'
 import { Clock } from './components/clock/Clock'
-import { FinaleClockLight, FinaleEntry, FinaleOverlay } from './components/finale/FinaleOverlay'
-import { useFinale } from './components/finale/useFinale'
 import { Environment } from './components/environment/Environment'
 import { eras, initialEraIndex } from './data/eras'
 import type { Era } from './data/eras'
 import { artAt, atmosphereAt, createClockMotion, nearestHour, smooth } from './data/choreography'
 import type { ClockFrame, ClockMotion } from './data/choreography'
+import { useArtworkPreload } from './hooks/useArtworkPreload'
 import { useReducedMotion } from './hooks/useReducedMotion'
 
 function clockColors(era: Era) {
@@ -29,6 +28,9 @@ function clockColors(era: Era) {
   }
 }
 
+const projectTitle = "Time (Taylor's Version)"
+const projectSubtitle = 'A Celestial Eras Almanac'
+
 const initialColors = clockColors(eras[initialEraIndex]) as CSSProperties
 
 function Wordmark() {
@@ -42,7 +44,7 @@ function Wordmark() {
           stroke="currentColor" strokeWidth=".78"/>
         <circle cx="38" cy="10" r="1.7" fill="currentColor"/>
       </svg>
-      <span>Meet Me at <em>Midnight</em></span>
+      <span>Time <em>(Taylor's Version)</em></span>
     </div>
   )
 }
@@ -149,13 +151,37 @@ function GestureIcon() {
   )
 }
 
+function OpeningTitle() {
+  return (
+    <div className="opening-title" aria-hidden="true">
+      <svg className="opening-title__motifs" viewBox="0 0 960 450" preserveAspectRatio="xMidYMid slice">
+        {[[224,152,2.8],[333,108,1.9],[690,181,2.1],[170,246,1.7],[690,109,1.9],[742,257,2.4],[569,74,1.4]]
+          .map(([x,y,r],index)=><circle key={index} cx={x} cy={y} r={r}
+            style={{'--star-order':index} as CSSProperties}/>)}
+      </svg>
+      <div className="opening-title__text">
+        <p>Time <em>(Taylor's Version)</em></p>
+        <span>{projectSubtitle}</span>
+      </div>
+    </div>
+  )
+}
+
 export default function App() {
   const [selected, select] = useState(initialEraIndex)
   const [motion] = useState(createClockMotion)
   const reduced = useReducedMotion()
+  const artwork = useArtworkPreload(motion)
+  const [introDeadline,setIntroDeadline] = useState(false)
+  const introReady = artwork.has(initialEraIndex) || introDeadline
+
+  useEffect(()=>{
+    if(reduced || introReady) return
+    const timer=window.setTimeout(()=>setIntroDeadline(true),1400)
+    return ()=>window.clearTimeout(timer)
+  },[introReady,reduced])
   const root = useRef<HTMLDivElement>(null)
   const clockStage = useRef<HTMLDivElement>(null)
-  const finale=useFinale(motion,selected)
 
   useLayoutEffect(() => {
     const page = root.current!
@@ -166,14 +192,17 @@ export default function App() {
       }
       page.dataset.opening = 'true'
       const values = {
-        dark: 1 - smooth(.44, .91, opening),
-        star: smooth(.035, .18, opening) * (1 - smooth(.47, .73, opening)),
+        dark: 1 - smooth(.31, .86, opening),
+        progress: opening,
+        brand: smooth(.035, .215, opening) * (1 - smooth(.29, .65, opening)),
+        retreat: smooth(.26, .72, opening),
+        star: smooth(.10, .26, opening) * (1 - smooth(.47, .73, opening)),
         lines: smooth(.16, .63, opening),
         engraving: 1 - smooth(.53, .79, opening),
         ring: smooth(.28, .59, opening),
         body: smooth(.30, .62, opening),
         title: smooth(.75, .97, opening),
-        ui: smooth(.85, 1, opening),
+        ui: smooth(.62, .92, opening),
       }
       for (const [name, value] of Object.entries(values)) page.style.setProperty('--opening-' + name, String(value))
     }
@@ -250,45 +279,38 @@ export default function App() {
   }, [motion, reduced])
 
   return (
-    <div className="experience" ref={root} style={initialColors} data-opening={reduced ? undefined : 'true'}
-      data-finale={finale.run?'true':undefined}>
-      <h1 className="sr-only">Meet Me at Midnight</h1>
-      <Environment motion={motion} reduced={reduced} finale={finale.current} />
+    <div className="experience" ref={root} style={initialColors} data-opening={reduced ? undefined : 'true'}>
+      <h1 className="sr-only">{projectTitle}</h1>
+      {!reduced&&<OpeningTitle/>}
+      <Environment motion={motion} reduced={reduced} ready={artwork} />
       <div className="experience__frame" aria-hidden="true">
         <i /><i /><i /><i />
       </div>
 
-      <header className="experience__header" inert={Boolean(finale.run)}>
+      <header className="experience__header">
         <Wordmark />
         <div className="experience__descriptor">
           <span aria-hidden="true">✧</span>
-          <span>A celestial almanac</span>
+          <span>{projectSubtitle}</span>
         </div>
       </header>
 
-      <main className="experience__center" inert={Boolean(finale.run)}>
+      <main className="experience__center">
         <div className="clock-stage" ref={clockStage}>
           <Meridian />
           <OpeningEngraving />
-          {finale.run&&<FinaleClockLight />}
-          <Clock selected={selected} reduced={reduced} select={select} motion={motion} paused={Boolean(finale.run)} />
+          <Clock selected={selected} reduced={reduced} select={select} motion={motion} introReady={introReady} />
         </div>
-        <div className="experience__editorial">
-          <EraCaption selected={selected} reduced={reduced} motion={motion} />
-          <FinaleEntry enter={finale.enter} entry={finale.entry} />
-        </div>
+        <EraCaption selected={selected} reduced={reduced} motion={motion} />
       </main>
 
-      <footer className="experience__footer" inert={Boolean(finale.run)}>
+      <footer className="experience__footer">
         <p className="experience__hint">
           <GestureIcon />
           <span>Drag the hand or select an hour</span>
         </p>
         <small className="experience__disclaimer">Unofficial fan project</small>
       </footer>
-      {finale.run&&<FinaleOverlay key={finale.run.started} run={finale.run} motion={motion} root={root}
-        reduced={reduced} onExit={()=>finale.end('return')} onReplay={()=>finale.end('replay')}
-        onSkip={finale.skip} onFinish={finale.finish}/>}
     </div>
   )
 }

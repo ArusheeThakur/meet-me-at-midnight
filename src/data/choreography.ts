@@ -28,7 +28,6 @@ export type ClockFrame = {
   opening?: number
   anticipation?: number
   transit?: boolean
-  finale?: { act: 'exit' | 'enter'; progress: number }
 }
 
 export function frameAtAngle(angle: number, previous: ClockFrame): ClockFrame {
@@ -50,7 +49,7 @@ export function frameAtAngle(angle: number, previous: ClockFrame): ClockFrame {
   }
 }
 
-export const openingAngle = (initialEraIndex + 1) * hourDegrees - 49
+export const openingAngle = (initialEraIndex + 1) * hourDegrees - 42
 
 export function createClockMotion() {
   const initial: ClockFrame = {
@@ -80,12 +79,6 @@ export function createClockMotion() {
     },
     prepare(anticipation: number) {
       publish({ ...frame, anticipation, impactAt: null })
-    },
-    stageFinale(index: number, act: 'exit' | 'enter', progress: number) {
-      publish({
-        angle: (index+1)*hourDegrees, from:index, to:index, progress:1,
-        sector:null, direction:frame.direction, settled:false, impactAt:null, finale:{act,progress},
-      })
     },
     land(angle: number, impact: boolean) {
       const index = nearestHour(angle)
@@ -134,12 +127,8 @@ export function materialProgress(pose: ArtPose | null) {
 }
 
 export function artAt(frame: ClockFrame, reduced = false): ArtPose | null {
-  if (!reduced && frame.finale) {
-    const { act, progress }=frame.finale
-    return {index:frame.from,act,progress}
-  }
   if (!reduced && frame.opening !== undefined) {
-    return { index: initialEraIndex, act: 'enter', progress: smooth(.48, .98, frame.opening) }
+    return { index: initialEraIndex, act: 'enter', progress: smooth(.44, .95, frame.opening) }
   }
   if (frame.transit && !reduced) return null
   if (reduced || frame.from === frame.to) {
@@ -159,13 +148,6 @@ export function artAt(frame: ClockFrame, reduced = false): ArtPose | null {
 
 export function atmosphereAt(frame: ClockFrame) {
   const from = actTiming[frame.from]
-  if(frame.finale) {
-    const travel=frame.finale.act==='exit'?frame.finale.progress:1-frame.finale.progress
-    return {
-      outgoingCover:from.cover,outgoingOpacity:smooth(.24,.95,travel)*from.coverStrength*.38,
-      incomingCover:'stars' as const,incomingOpacity:0,lighting:1,
-    }
-  }
   const to = actTiming[frame.to]
   const strength = frame.from === frame.to ? 0
     : smooth(.12, from.exitEnd, frame.progress) * (1 - smooth(to.enterStart, .88, frame.progress))

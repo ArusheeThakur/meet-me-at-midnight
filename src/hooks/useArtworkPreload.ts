@@ -68,7 +68,7 @@ export function useArtworkPreload(motion: ClockMotion) {
           if (!stopped) timer = window.setTimeout(next, 110)
         })
       }
-      timer = window.setTimeout(next, 420)
+      timer = window.setTimeout(next, 2200)
     }
 
     void start()

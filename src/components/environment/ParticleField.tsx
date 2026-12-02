@@ -1,13 +1,10 @@
 import { useEffect, useRef } from 'react'
-import type { RefObject } from 'react'
-import { sampleFinale } from '../finale/finaleMotion'
-import type { FinaleRun } from '../finale/finaleMotion'
-import type { StageFrame } from './effects/stageFrame'
 import { eras } from '../../data/eras'
 import { artAt, atmosphereAt, materialProgress, nearestHour, smooth } from '../../data/choreography'
 import type { ClockMotion } from '../../data/choreography'
 import { drawActParticles, drawFearlessSilk, drawLandingParticles, drawParticles, particlesByEra } from './particles'
 import { createBubbleField, drawFlatBubbles } from './effects/bubbleField'
+import { drawInkMarks } from './effects/inkMarks'
 import { drawFallbackAtmosphere } from './effects/fallbackAtmosphere'
 import type { CelestialPose } from './effects/celestial'
 import type { GpuEffects } from './effects/gpuEffects'
@@ -19,7 +16,7 @@ const lover = 6
 const coast = 4
 const midnights = 9
 
-export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion; reduced: boolean; finale: RefObject<FinaleRun|null> }) {
+export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduced: boolean }) {
   const surface = useRef<HTMLCanvasElement>(null)
   const paint = useRef<HTMLCanvasElement>(null)
   const haze = useRef<HTMLCanvasElement>(null)
@@ -50,12 +47,9 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
     let time = 0
     const opened = performance.now()
     let lastImpact: number | null = null
-    let openingProgress = 0
-    let firstMidnight = -Infinity
     let midnightTime = 0
     let midnightFrame = 0
     let renderedEra = -1
-    let finaleDrawn=false
     let loverWeight = 0
     let blend: EraBlend = { from: motion.read().to, to: motion.read().to, mix: 1 }
     let down: { id: number; x: number; y: number } | null = null
@@ -74,10 +68,6 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
 
     function render(now: number, dt: number) {
       if (!ctx || !atmosphere || !view.width || !view.height) return
-      const active=finale.current
-      const scene=active?sampleFinale(active,now,reduced):null
-      const realDt=dt
-      if(scene) dt*=1-smooth(.07,1.10,scene.age)*(1-scene.returnProgress)
       time += dt
       pointer.strength = approach(pointer.strength, pointer.active ? 1 : 0, 7, dt)
       pointer.impulseAge = Math.min(100, pointer.impulseAge + dt)
@@ -92,24 +82,18 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
       const pose = artAt(frame,reduced)
       const performer = pose?.index ?? -1
       const arrival = materialProgress(pose)
-      if (frame.opening === undefined && openingProgress > .84 && frame.settled && settled === midnights) {
-        firstMidnight = now
-      }
-      openingProgress = frame.opening ?? 0
-      const midnightImpact = Math.min(impactAge, (now - firstMidnight) / 1000)
       if (pose?.index === midnights) {
         // The celestial shaders are analytic. Keep their timing independent
         // of the physics integration cap when the graphics device is slow.
-        if (midnightFrame) midnightTime += Math.min(.35, (now - midnightFrame) / 1000)*(realDt>0?dt/realDt:0)
+        if (midnightFrame) midnightTime += Math.min(.35, (now - midnightFrame) / 1000)
         midnightFrame = now
       } else midnightFrame = 0
       const celestial: CelestialPose | null = pose?.index === midnights ? {
         opacity: smooth(.04,.84,arrival), action: pose.act, progress: arrival,
-        opening: frame.opening, settled: frame.settled, impactAge: midnightImpact, time: midnightTime,
+        settled: frame.settled, impactAge, time: midnightTime,
       } : null
-      if (pose?.index !== midnights || pose.act === 'exit') firstMidnight = -Infinity
       if (celestial && !reduced) {
-        const catchLight = smooth(.13,.52,midnightImpact)*(1-smooth(.61,1.69,midnightImpact))
+        const catchLight = smooth(.13,.52,impactAge)*(1-smooth(.61,1.69,impactAge))
         const reflection = .12 + .32 * Math.max(0,Math.sin(midnightTime*.61+.76)) ** 8
         root.style.setProperty('--midnights-facet', `${(reflection+catchLight*.56)*arrival}`)
         root.style.setProperty('--midnights-light-x', `${46+27*Math.sin(midnightTime*.32)}%`)
@@ -121,23 +105,6 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
         ? .89 * Math.sin(Math.PI * arrival) + .24 * arrival
         : frame.settled ? .24 * Math.exp(-impactAge*.91) : 0
       const gpu = !reduced && renderer?.available() ? renderer : null
-      const stage:StageFrame={
-        era:performer,presence:arrival,leaving:pose?.act==='exit',time,view,dial,pointer,surge,impactAge,
-      }
-      if(scene?.showScene && gpu) {
-        ctx.clearRect(0,0,view.width,view.height)
-        gpu.paintFinale(stage,scene.age,realDt)
-        back.dataset.finalRender='true'
-        back.style.visibility='visible'
-        root.dataset.livingGpu='true'
-        finaleDrawn=true
-        return
-      }
-      if(finaleDrawn) {
-        renderer?.releaseFinale()
-        finaleDrawn=false
-      }
-      delete back.dataset.finalRender
 
       ctx.clearRect(0,0,view.width,view.height)
       if (!gpu && performer === 1) drawFearlessSilk(ctx,view.width,view.height,arrival,time,dial)
@@ -175,9 +142,9 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
       front.dataset.bubblePops = String(bubbles.popCount)
       if (gpu) {
         gpu.paint({
-          blend,dt:realDt,bubbles:bubbles.bubbles,bubbleCount:bubbles.count,
+          blend,dt,opening:frame.opening,bubbles:bubbles.bubbles,bubbleCount:bubbles.count,
           bubbleOpacity:bubbleWeight,celestial,
-          stage,
+          stage:{era:performer,presence:arrival,leaving:pose?.act==='exit',time,view,dial,pointer,surge,impactAge},
         })
         root.dataset.livingPaper = String(gpu.paperReady)
       } else if (bubbleWeight > .002) {
@@ -185,6 +152,7 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
       }
 
       if (!reduced) {
+        if (performer===10) drawInkMarks(ctx,view.width,view.height,time,arrival)
         if (pose && pose.act !== 'rest' && (!gpu || pose.index === 11)) {
           drawActParticles(ctx,eras[pose.index].id,pose.act,arrival,view.width,view.height,particlesByEra[pose.index])
         }
@@ -264,7 +232,7 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
     }
 
     function start(event: PointerEvent) {
-      if (finale.current || !event.isPrimary || event.button !== 0 || !decoration(event)) return
+      if (!event.isPrimary || event.button !== 0 || !decoration(event)) return
       location(event)
       down = { id: event.pointerId, x: event.clientX, y: event.clientY }
     }
@@ -335,7 +303,7 @@ export function ParticleField({ motion, reduced, finale }: { motion: ClockMotion
       root.removeEventListener('pointerup',release)
       root.removeEventListener('pointercancel',cancel)
     }
-  }, [motion,reduced,finale])
+  }, [motion,reduced])
 
   return (
     <>

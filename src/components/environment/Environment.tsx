@@ -6,11 +6,9 @@ import type { Era } from '../../data/eras'
 import { artAt, atmosphereAt, actTiming, nearestHour, smooth } from '../../data/choreography'
 import type { ArtPose, ClockFrame, ClockMotion } from '../../data/choreography'
 import { eraArtwork } from '../../data/eraArtwork'
-import { useArtworkPreload } from '../../hooks/useArtworkPreload'
 import { Artwork } from './Artwork'
 import type { Actor, RegisterActor } from './Artwork'
 import { ParticleField } from './ParticleField'
-import type { FinaleRun } from '../finale/finaleMotion'
 import { SceneAccents } from './SceneAccents'
 import './environment.css'
 
@@ -71,8 +69,7 @@ function showArtwork(layers: Layers, index: number | undefined, visible: boolean
   layer.style.visibility = visible ? 'visible' : 'hidden'
 }
 
-export function Environment({ motion, reduced, finale }: { motion: ClockMotion; reduced: boolean; finale: RefObject<FinaleRun|null> }) {
-  const ready = useArtworkPreload(motion)
+export function Environment({ motion, reduced, ready }: { motion: ClockMotion; reduced: boolean; ready: ReadonlySet<number> }) {
   const loaded = useRef(ready)
   const backgrounds = useRef<Layers>([])
   const behind = useRef<Layers>([])
@@ -101,7 +98,8 @@ export function Environment({ motion, reduced, finale }: { motion: ClockMotion; 
     const outgoing = outgoingCover.current!
     const incoming = incomingCover.current!
     const pulse = impact.current!
-    const starMap = backgrounds.current[initialEraIndex]?.querySelector<SVGSVGElement>('.scene-map')
+    const night=eras.findIndex(era=>era.id==='midnights')
+    const starMap = backgrounds.current[night]?.querySelector<SVGSVGElement>('.scene-map')
 
     function paint(frame: ClockFrame) {
       const lighting = atmosphereAt(frame)
@@ -151,11 +149,10 @@ export function Environment({ motion, reduced, finale }: { motion: ClockMotion; 
       incoming.style.opacity = String(reduced ? 0 : Math.max(lighting.incomingOpacity * .87, wanted && !pose ? .26 : 0))
       incoming.style.setProperty('--cover-position', (drift - 3) + '%')
 
-      const stars = from === initialEraIndex
+      const stars = from === night
         ? 1 - (to === from ? 0 : smooth(0, .44, frame.progress))
-        : to === initialEraIndex ? smooth(.49, 1, frame.progress) : 0
-      const drawn = frame.opening === undefined || reduced ? stars : smooth(.42, .91, frame.opening)
-      starMap?.style.setProperty('--constellation-draw', String(drawn))
+        : to === night ? smooth(.49, 1, frame.progress) : 0
+      starMap?.style.setProperty('--constellation-draw', String(stars))
 
       if (lastImpact === frame.impactAt) return
       lastImpact = frame.impactAt
@@ -214,7 +211,7 @@ export function Environment({ motion, reduced, finale }: { motion: ClockMotion; 
         <div className="stage-impact" ref={impact} />
         <div className="environment__grain" />
       </div>
-      <ParticleField motion={motion} reduced={reduced} finale={finale} />
+      <ParticleField motion={motion} reduced={reduced} />
     </>
   )
 }

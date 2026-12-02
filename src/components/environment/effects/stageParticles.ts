@@ -38,18 +38,19 @@ const dustVertex = `
       opacity*=pulse*(.27+.45*(1.-abs(.5-x)));
       tint=mix(vec3(.78,.58,.88),vec3(1.,.88,.68),a);
     } else if(uEra==3.) {
-      x=.09+b*.88+cycle*.22+sway*.092;
-      y=.15+c*.56+.13*sin(cycle*9.1+a*27.);
-      radius=1.6+a*5.7;
-      tint=mix(vec3(.94,.39,.24),vec3(1.,.78,.48),b);
-      opacity*=pulse*.49;kind=1.;
+      x=.025+b*.94+cycle*.17+sway*.087;
+      y=.13+c*.67+.085*sin(cycle*8.4+a*27.);
+      radius=1.7+a*4.6;
+      float gold=gaussian(x-.21-(1.-y)*.20,.33);
+      tint=mix(vec3(.91,.34,.17),vec3(1.,.85,.55),b*.55+gold*.42);
+      opacity*=pulse*(.21+.54*gold);kind=mod(id,6.)<.5?1.:0.;
     } else if(uEra==5.) {
-      x=b+sway*.16+uPointer.x*.045;
-      y=.08+c*.75+sin(t*.38+a*31.)*.04+.17*cycle;
-      radius=1.5+c*7.;
-      opacity*=pulse*.55;
-      tint=mix(vec3(.55,.79,.68),vec3(.86,.91,.85),a);
-      kind=mod(id,7.)<.5?1.:0.;
+      x=b+sway*.13+uPointer.x*.031;
+      y=.08+c*.76+sin(t*(.22+a*.29)+a*31.)*.033+.13*cycle;
+      radius=1.6+c*4.8;
+      opacity*=pulse*(.31+.29*beat);
+      tint=mix(vec3(.53,.69,.64),vec3(.89,.93,.91),a);
+      kind=mod(id,9.)<.5?1.:0.;
     } else if(uEra==6.) {
       x=.04+b*.92+sway*.073;
       y=.12+c*.72+cycle*.10;
@@ -79,12 +80,14 @@ const dustVertex = `
     } else if(uEra==10.) {
       float bank=mod(id,2.)<.5?-1.:1.;
       float merge=(1.-cycle)*(1.-cycle);
-      x=.5+bank*(.27+b*.24)+sway*.12;
-      y=.18+c*.58+.24*merge;
-      radius=5.+b*14.*merge;
-      opacity*=.44*pulse;
-      tint=mix(vec3(.10,.14,.19),vec3(.28,.25,.22),b);
+      float eddy=sin(cycle*10.1+a*26.+sway*3.2);
+      x=.5+bank*(.27+b*.22-merge*.12)+sway*.09+eddy*.04;
+      y=.16+c*.58+.24*merge+.048*sin(eddy*2.+b*16.);
+      radius=3.6+b*(7.5+10.*merge);
+      opacity*=.47*pulse;
+      tint=mix(vec3(.069,.069,.084),vec3(.44,.38,.34),b);
       kind=3.;
+      angle=eddy*.76;
     } else if(uEra==11.) {
       x=.06+b*.88+sway*.075;y=.095+c*.74-(cycle-.4)*.15;
       radius=3.+b*10.;

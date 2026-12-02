@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import gsap from 'gsap'
 import { eras, hourDegrees, initialEraIndex, wrapHour } from '../../data/eras'
@@ -17,10 +17,10 @@ type ClockProps = {
   reduced: boolean
   select: (index: number) => void
   motion: ClockMotion
-  paused: boolean
+  introReady: boolean
 }
 
-export function Clock({ selected, reduced, select, motion, paused }: ClockProps) {
+export function Clock({ selected, reduced, select, motion, introReady }: ClockProps) {
   const dial = useRef<SVGSVGElement>(null)
   const hand = useRef<SVGGElement>(null)
   const hours = useRef<(HTMLButtonElement | null)[]>([])
@@ -110,33 +110,39 @@ export function Clock({ selected, reduced, select, motion, paused }: ClockProps)
     travel.current = sweepTravel
   }
 
-  useLayoutEffect(() => {
-    const state = position.current
+  const finishOpening = useCallback(() => {
+    introduction.current?.kill()
+    introduction.current = null
     const target = (command.current + 1) * hourDegrees
-    const finishOpening = () => {
-      introduction.current?.kill()
-      introduction.current = null
-      state.angle = target
-      paintHand(target)
-      motion.land(target, false)
-    }
+    position.current.angle = target
+    hand.current?.setAttribute('transform', 'rotate(' + target + ' 330 330)')
+    motion.land(target, false)
+  },[motion])
+
+  useLayoutEffect(()=>{
+    if(reduced || !introReady || motion.read().opening===undefined) return
+    const target=(command.current+1)*hourDegrees
+    const intro={time:motion.read().opening ?? 0}
+    const tween=gsap.to(intro,{
+      time:1,duration:3.72*(1-intro.time),ease:'none',
+      onUpdate:()=>{
+        const angle=openingAngle+(target-openingAngle)*smooth(.35,.80,intro.time)
+        position.current.angle=angle
+        hand.current?.setAttribute('transform', 'rotate(' + angle + ' 330 330)')
+        motion.open(angle,intro.time)
+      },
+      onComplete:finishOpening,
+    })
+    introduction.current=tween
+    return ()=>{ tween.kill() }
+  },[introReady,reduced,motion,finishOpening])
+
+  useLayoutEffect(() => {
     if (reduced && motion.read().opening !== undefined) finishOpening()
     else if (reduced && !motion.read().settled && drag.current === null) {
       finishOpening()
       setIndicated(command.current)
       select(command.current)
-    }
-    else if (motion.read().opening !== undefined) {
-      const intro = { time: motion.read().opening ?? 0 }
-      introduction.current = gsap.to(intro, {
-        time: 1, duration: 4.2 * (1 - intro.time), ease: 'none',
-        onUpdate: () => {
-          state.angle = openingAngle + (target - openingAngle) * smooth(.34, .76, intro.time)
-          paintHand(state.angle)
-          motion.open(state.angle, intro.time)
-        },
-        onComplete: finishOpening,
-      })
     }
     const skip = () => {
       if (motion.read().opening !== undefined) finishOpening()
@@ -150,24 +156,7 @@ export function Clock({ selected, reduced, select, motion, paused }: ClockProps)
       travel.current?.kill()
       detent.current?.kill()
     }
-  }, [motion, reduced, select])
-
-  useLayoutEffect(()=>{
-    if(!paused) return
-    introduction.current?.kill()
-    travel.current?.kill()
-    detent.current?.kill()
-    drag.current=null
-    command.current=selected
-    position.current.angle=(selected+1)*hourDegrees
-    paintHand(position.current.angle)
-    const frame=window.requestAnimationFrame(()=>{
-      setDragging(false)
-      setIndicated(selected)
-      setChecked(selected)
-    })
-    return ()=>window.cancelAnimationFrame(frame)
-  },[paused,selected])
+  }, [motion, reduced, select, finishOpening])
 
   function pointerAngle(event: PointerEvent<SVGGElement>) {
     const transform = dial.current?.getScreenCTM()

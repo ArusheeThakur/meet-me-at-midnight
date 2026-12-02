@@ -57,7 +57,13 @@ const paperVertex = `
     vUv=uv;
     vec3 p=position;
     float opening=(1.-uForm)*(1.02+.25*sin(uSeed));
-    p.z+=.23*sin(uv.x*4.4+uTime*.29+uSeed)*(.78-uv.y*.49);
+    float leaf=uTime*(.35+uSeed*.039)+uSeed*2.71;
+    float edge=pow(abs(uv.x*2.-1.),2.5);
+    float curl=(.10+.12*sin(leaf*.83+uv.y*4.3))*edge;
+    float flex=.15*sin(uv.x*4.4+leaf)*(.78-uv.y*.49);
+    float flutter=edge*.033*sin(uv.y*12.2-leaf*1.81);
+    p.z+=flex+curl+flutter;
+    p.y-=curl*(.20+.18*sin(leaf));
     p.z+=.70*sin(uv.y*uv.y*2.8)*opening;
     p.y-=(.23*uv.y*uv.y)*opening;
     p.x+=sin(uv.y*3.7+p.x*2.0)*(.058+.16*opening);
@@ -181,7 +187,9 @@ export function createSpecularObjects() {
       const y=(i===0?.68:.315)+(1-reveal)*(leaving?-.19:-.20)+pulse*.062
       const size=Math.min(width*(width<640?.205:.135),height*.23)
       mesh.position.set((x+(pointer.x-.5)*pointer.strength*.016)*width,y*height,35+i*19)
-      mesh.rotation.set(.26+i*.26,.53*side+pulse*.5,-.27*side+pulse*.4)
+      const curl=noise(time*(.23+i*.078)+35.1+i*6.9)-.5
+      const tilt=Math.sin(time*(.22+i*.069)+i*2.7)
+      mesh.rotation.set(.26+i*.26+curl*.29,.53*side+pulse*.48+tilt*.088,-.27*side+curl*.35)
       mesh.scale.set(size,size*(i===0?.76:.97),size*.75)
       mesh.material.uniforms.uForm.value=reveal
       mesh.material.uniforms.uTime.value=time

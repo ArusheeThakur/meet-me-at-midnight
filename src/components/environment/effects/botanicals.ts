@@ -4,7 +4,7 @@ import {
 } from 'three'
 import { smooth } from '../../../data/choreography'
 import { seededRandom } from '../../../data/geometry'
-import { noise } from './simulation'
+import { noise, redGust } from './simulation'
 import { fieldNoise } from './stageFrame'
 import type { StageFrame } from './stageFrame'
 
@@ -20,6 +20,10 @@ const blossomVertex = `
     float l=uv.y;
     float width=sin(pow(l,.78)*3.1416);
     width*=kind>.5 ? .80+.16*l : .76-.24*l;
+    if(kind>1.5) {
+      float lobes=exp(-abs(l-.35)*16.)*.41+exp(-abs(l-.57)*17.)*.42;
+      width*=.56+lobes+.06*sin(l*65.);
+    }
     vec3 form=vec3(position.x*width,l,.22*l*l+.19*width*position.x*position.x);
     form.z+=sin(l*4.8+position.x*2.13)*.077;
     vec4 point=instanceMatrix*vec4(form,1.);
@@ -104,7 +108,7 @@ const petals = [
   [.98,.74,.49], [.98,.885,.72], [.83,.49,.49], [.83,.75,.85], [.99,.96,.81],
 ]
 const leaves = [[.33,.55,.31],[.51,.63,.34],[.26,.45,.33],[.44,.58,.42]]
-const autumn = [[.62,.25,.092],[.95,.51,.19],[.78,.31,.116],[.73,.44,.16],[.91,.66,.28]]
+const autumn = [[.65,.15,.115],[.96,.51,.16],[.79,.28,.111],[.52,.12,.10],[.92,.63,.26],[.74,.32,.17]]
 
 export function createBotanicals() {
   const group = new Group()
@@ -240,18 +244,28 @@ export function createBotanicals() {
 
   function scatter({era,presence,time,view:{width,height},leaving,pointer}:StageFrame) {
     const size=Math.min(width,height)
-    const scatter=era===3 ? 24 : 7
+    const red=era===3
+    const scatter=red?(width<680?23:38):7
+    const breeze=red?redGust(time):0
     for(let i=0;i<scatter;i++) {
-      const seed=plants[i%plants.length].seed
-      const phase=(time*(.026+.018*noise(seed+2))+noise(seed*4.37))%1
-      const gust=(noise(seed*.39+time*.31)-.5)*.24
-      const y=1.14-phase*1.24 + (leaving? (1-presence)*.22:0)
-      const x=noise(seed*2.68)*1.03+Math.sin(phase*5.7+seed)*.10+gust
-        +(pointer.x-.5)*pointer.strength*.045
-      sample.set(x*width,y*height,60+noise(seed*8.22)*40)
-      const length=size*(.004+.019*noise(seed*9.7))*smooth(.12,.78,presence)
-      const color=era===0 ? petals[i%petals.length] : autumn[i%autumn.length]
-      frond(sample,length,length*.55,seed-time*(.75+noise(seed*5.1)*.91),seed+time*.87,color,era===0?1:0)
+      const seed=plants[i%plants.length].seed+(i>=plants.length?156.72:0)
+      const depth=noise(seed*8.22)
+      const phase=(time*(.026+(red?.029:.018)*noise(seed+2))+noise(seed*4.37))%1
+      const drift=(noise(seed*.39+time*.31)-.5)*(red?.18:.24)
+      const sway=Math.sin(phase*5.7+seed)*(red?.075:.10)
+      const surge=breeze*(.068+.095*depth)*Math.sin(phase*Math.PI)
+      const y=1.14-phase*(red?1.25:1.24)+surge*.54+(leaving?(1-presence)*.22:0)
+      const x=noise(seed*2.68)*1.03+sway+drift+surge
+        +(pointer.x-.5)*pointer.strength*(red?.03+depth*.022:.045)
+      sample.set(x*width,y*height,red?29+depth*83:60+depth*40)
+      const close=red&&i%11===0&&width>=680
+      const life=red?smooth(0,.10,phase)*(1-smooth(.88,1,phase)):1
+      const length=size*(.004+(red?.018:.019)*noise(seed*9.7))*(close?2.01:red?.84+depth*.43:1)
+        *smooth(.12,.78,presence)*life
+      const color=red?autumn[i%autumn.length]:petals[i%petals.length]
+      const turn=seed-time*(.75+noise(seed*5.1)*.91)+surge*2.6
+      const tilt=seed+(red?time*(.59+depth*.44)+Math.sin(phase*8.1+seed)*.5:time*.87)
+      frond(sample,length,length*(red?.72:.55),turn,tilt,color,red?2:1)
     }
   }
 

@@ -1,10 +1,11 @@
 import { DoubleSide, Group, Mesh, PlaneGeometry, ShaderMaterial, Vector2 } from 'three'
+import { redGust } from './simulation'
 import { fieldNoise } from './stageFrame'
 import type { StageFrame } from './stageFrame'
 
 const vertex = `
   uniform vec2 uSize, uPointer;
-  uniform float uTime, uForm, uLeaving, uKind, uStrand;
+  uniform float uTime, uForm, uLeaving, uKind, uStrand, uGust;
   varying vec2 vUv;
   varying vec3 vCloth;
   ${fieldNoise}
@@ -18,6 +19,7 @@ const vertex = `
       float x=-.17+1.34*s+.031*cos(s*12.-t*.55)+i*.022;
       float y=.40+.211*sin(s*6.8-.69+i*1.22)+.054*sin(s*15.8+t*.39)+breeze*.083;
       p=vec3(x,y,.080*cos(s*11.+t*.25));
+      p.y+=uGust*.013*sin(s*9.2-t*.59)*sin(s*3.1416);
       p.y+=uLeaving*(1.-uForm)*(.20+.29*s);
       p.x+=uLeaving*(1.-uForm)*.31;
     } else {
@@ -94,7 +96,7 @@ export function createRibbons() {
       depthWrite: false, depthTest: false, forceSinglePass: true,
       uniforms: {
         uSize: { value: new Vector2(1,1) }, uPointer: { value: new Vector2() }, uTime: { value: 0 },
-        uForm: { value: 0 }, uLeaving: { value: 0 }, uKind: { value: 0 }, uStrand: { value: index },
+        uForm: { value: 0 }, uLeaving: { value: 0 }, uKind: { value: 0 }, uStrand: { value: index }, uGust: { value: 0 },
       },
     })
     const mesh = new Mesh(geometry,material)
@@ -118,6 +120,7 @@ export function createRibbons() {
       uniforms.uKind.value = era
       uniforms.uLeaving.value = leaving ? 1 : 0
       uniforms.uTime.value = time
+      uniforms.uGust.value = era === 3 ? redGust(time) : 0
     })
   }
 

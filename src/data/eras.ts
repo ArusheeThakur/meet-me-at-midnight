@@ -29,7 +29,7 @@ export const eras = [
 
 export type Era = (typeof eras)[number]
 
-export const initialEraIndex = 9
+export const initialEraIndex = 0
 export const hourDegrees = 360 / eras.length
 
 export function wrapHour(index: number) {

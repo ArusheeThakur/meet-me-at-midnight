@@ -12,7 +12,6 @@ import { createFearless } from './fearless'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
-import { createFinaleScene } from './finaleScene'
 import { createSpeakNowFireworks } from './speakNowFireworks'
 import { createSpeakNowGarden } from './speakNowGarden'
 import { createSpecularObjects } from './specularObjects'
@@ -24,6 +23,7 @@ export type GpuFrame = {
   blend: EraBlend
   stage: StageFrame
   dt: number
+  opening?: number
   bubbles: readonly Bubble[]
   bubbleCount: number
   bubbleOpacity: number
@@ -94,7 +94,6 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   let fearless: ReturnType<typeof createFearless> | undefined
   let garden: ReturnType<typeof createSpeakNowGarden> | undefined
   let fireworks: ReturnType<typeof createSpeakNowFireworks> | undefined
-  let finale: ReturnType<typeof createFinaleScene> | undefined
 
   function resizeRenderer() {
     const mobile = view.width < 680
@@ -158,14 +157,24 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       scene.add(woodland.group)
     }
     woodland?.paint(stage)
-    trackQuality(frame.dt)
+    slowFrames = frame.dt > .054 ? slowFrames+1 : Math.max(0,slowFrames-1)
+    steadyFrames = frame.dt > .04 ? 0 : steadyFrames+1
+    if (slowFrames >= 12 && quality > .69) {
+      quality = Math.max(.69,quality*.83)
+      slowFrames = steadyFrames = 0
+      resizeRenderer()
+    } else if (steadyFrames >= 150 && quality < 1) {
+      quality = Math.min(1,quality*1.11)
+      steadyFrames = 0
+      resizeRenderer()
+    }
     const density = renderer.getPixelRatio()
     const auroraLight=celestial.paint(frame.celestial,stage,density)
     sculpturalWater.paint(stage,density)
     particles.paint(stage,density)
     const uniforms = atmosphere.uniforms
     uniforms.uTime.value=time
-    const opening=frame.celestial?.opening
+    const opening=frame.opening
     uniforms.uIntroLight.value=opening===undefined?1:smooth(.21,.87,opening)
     uniforms.uAurora.value=auroraLight
     uniforms.uFrom.value=blend.from
@@ -178,34 +187,8 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     renderer.render(scene,camera)
   }
 
-  function trackQuality(dt:number) {
-    slowFrames = dt > .054 ? slowFrames+1 : Math.max(0,slowFrames-1)
-    steadyFrames = dt > .04 ? 0 : steadyFrames+1
-    if (slowFrames >= 12 && quality > .69) {
-      quality = Math.max(.69,quality*.83)
-      slowFrames = steadyFrames = 0
-      resizeRenderer()
-    } else if (steadyFrames >= 150 && quality < 1) {
-      quality = Math.min(1,quality*1.11)
-      steadyFrames = 0
-      resizeRenderer()
-    }
-  }
-
-  function paintFinale(stage:StageFrame, age:number, dt:number) {
-    trackQuality(dt)
-    finale ??= createFinaleScene()
-    finale.paint(stage,age,renderer.getPixelRatio())
-    renderer.render(finale.scene,camera)
-  }
-
-  function releaseFinale() {
-    finale?.dispose()
-    finale=undefined
-  }
-
   return {
-    resize, paint, paintFinale, releaseFinale, available: () => !context.isContextLost(),
+    resize, paint, available: () => !context.isContextLost(),
     get paperReady() { return specular.paperReady },
     dispose() {
       sheet.dispose()
@@ -213,7 +196,6 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       atmosphere.dispose()
       bubbleMaterial.dispose()
       bubbles.dispose()
-      releaseFinale()
       celestial.dispose()
       sculpturalWater.dispose()
       for (const effect of stages) effect.dispose()

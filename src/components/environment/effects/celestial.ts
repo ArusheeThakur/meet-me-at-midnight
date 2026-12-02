@@ -97,7 +97,6 @@ export type CelestialPose = {
   opacity: number
   action: 'enter' | 'exit' | 'rest'
   progress: number
-  opening?: number
   settled: boolean
   impactAge: number
   time: number
@@ -148,8 +147,8 @@ export function createCelestial() {
     const {time}=pose
     const nightFrame={...frame,time}
     const small = width < 650
-    const skyPresence=pose.opening===undefined?pose.progress:smooth(.12,.79,pose.opening)
-    const auroraPresence=pose.opening===undefined?pose.progress:smooth(.45,.91,pose.opening)
+    const skyPresence=pose.progress
+    const auroraPresence=pose.progress
     const wave=sky.paint(nightFrame,skyPresence,density,pose.impactAge,pose.settled)
     aurora.paint(nightFrame,auroraPresence,wave,density)
     const moonArrival = smooth(.13,.98,pose.progress)

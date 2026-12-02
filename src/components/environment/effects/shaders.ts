@@ -67,8 +67,13 @@ export const atmosphereFragment = `
     }
 
     if (era==3.) {
-      float dusk=gaussian(uv.y-.24+.17*sin(uv.x*6.1+t*.12),.28);
-      return vec4(mix(vec3(.32,.047,.155),vec3(.83,.32,.20),mist),dusk*(.19+.35*mist));
+      vec2 sun=vec2(uAspect*.13,1.065);
+      float shafts=cone(p,sun,.65,.18)*.29+cone(p,sun,.26,.072)*.12;
+      float amber=gaussian(length((p-sun)*vec2(.78,.72)),.54)*.45;
+      float textile=gaussian(uv.y-.26+.15*sin(uv.x*5.2+t*.087),.26)*mist;
+      float breath=grainField(p*vec2(6.4,4.1)+vec2(t*.031,0.));
+      vec3 tapestry=mix(vec3(.30,.061,.16),vec3(.86,.44,.26),clamp(amber+shafts*1.31+breath*.26,0.,1.));
+      return vec4(tapestry,amber*.44+shafts*(.37+.63*breath)+textile*.29);
     }
 
     if (era==4.) {
@@ -83,10 +88,22 @@ export const atmosphereFragment = `
     }
 
     if (era==5.) {
-      float wisp=gaussian(uv.y-.28-.21*sin(uv.x*9.-t*.18)-mist*.075,.19);
-      float gorge=gaussian(uv.x-.77,.33)*gaussian(uv.y-.34,.39);
-      vec3 smoke=mix(vec3(.08,.15,.15),vec3(.46,.62,.55),mist*.74+gorge*.14);
-      return vec4(smoke,smoothstep(.19,.79,mist)*(.48*wisp+.16*low)+gorge*.16);
+      vec2 shear=flow(p*3.44+vec2(13.,8.),t*.049);
+      vec2 deep=p*vec2(4.8,9.3)+shear*1.66+vec2(t*.064,-t*.026);
+      vec2 near=p*vec2(8.3,12.6)+vec2(-t*.082,t*.034)+1.34*flow(p*4.6,t*.092);
+      float drift=grainField(deep);
+      float curls=grainField(near+vec2(drift*1.9,-drift*.71));
+      float floorMist=gaussian(uv.y-.20-.057*sin(uv.x*8.1+t*.11),.123+drift*.12);
+      float backMist=gaussian(uv.y-.58+.13*sin(uv.x*5.6-t*.09),.21);
+      float edge=gaussian(uv.x-.82,.36)*gaussian(uv.y-.43,.28);
+      float minute=mod(t+11.8,26.7);
+      float distant=smoothstep(10.9,11.36,minute)*(1.-smoothstep(11.38,12.2,minute));
+      distant*=gaussian(uv.x-.835,.087)*gaussian(uv.y-.67,.18);
+      float filament=gaussian(uv.x-(.841+.020*sin(uv.y*35.)),.006)
+        *gaussian(uv.y-.70,.068)*distant;
+      vec3 smoke=mix(vec3(.043,.059,.062),vec3(.42,.54,.50),edge*.45+drift*.40+distant*.55);
+      float alpha=floorMist*smoothstep(.27,.80,curls)*.69+backMist*drift*.18+edge*.14;
+      return vec4(mix(smoke,vec3(.62,.72,.72),distant*.19+filament*.42),alpha+distant*.14+filament*.10);
     }
 
     if (era==6.) {
@@ -135,16 +152,22 @@ export const atmosphereFragment = `
     }
 
     if (era==10.) {
-      vec2 warping=flow(p*3.4,t*.30)*(.31+.18*presence);
-      float veins=grainField((p+warping)*8.4+vec2(-t*.09,t*.085));
-      float branch=pow(1.-min(1.,abs(veins-.48)*5.7),2.6)*(.21+.38*mist);
-      vec2 left=(uv-vec2(.01,.47))*vec2(2.1,1.2);
-      vec2 right=(uv-vec2(1.06,.73))*vec2(2.0,1.4);
-      float pooling=gaussian(length(left+warping*.49),.56)+gaussian(length(right-warping*.43),.54);
-      float liquid=pooling*(.28+.46*mist+.72*branch)+presence*.08;
-      float edge=smoothstep(.29,.48,liquid)-smoothstep(.50,.74,liquid);
-      float bloom=smoothstep(.25,.57,liquid)*(.69+.30*presence);
-      return vec4(mix(vec3(.048,.055,.072),vec3(.34,.36,.39),edge*.83),bloom*.94);
+      vec2 warp=flow(p*3.76,t*.12)*.36;
+      float tide=valueNoise(vec2(t*.069,9.6));
+      vec2 l=(uv-vec2(-.03,.45))*vec2(2.02,1.42)+warp*.80;
+      vec2 r=(uv-vec2(1.05,.65))*vec2(2.25,1.29)+warp*.97;
+      float pool=gaussian(length(l),.38+tide*.24)+gaussian(length(r),.41+(1.-tide)*.19);
+      vec2 veins=(p+warp)*vec2(10.8,13.4)+vec2(-t*.046,t*.039);
+      float membrane=grainField(veins);
+      float fibers=1.-smoothstep(.017,.155,abs(membrane-.46));
+      float small=grainField(veins*2.14+flow(veins*.38,t*.13)*1.38);
+      float ink=pool*(.28+.51*mist+.42*fibers)+presence*.032;
+      float push=smoothstep(.22,.54,ink);
+      float tendril=smoothstep(.19,.40,ink)*(1.-smoothstep(.48,.74,ink))
+        *fibers*(.11+small*.38);
+      float sepia=gaussian(uv.x-.50,.33)*gaussian(uv.y-.34,.27);
+      vec3 pigment=mix(vec3(.052,.054,.066),vec3(.35,.33,.32),small*.27+tendril*.62+sepia*.13);
+      return vec4(pigment,clamp(push*(.49+.35*presence)+tendril+sepia*.095,0.,.88));
     }
 
     float beam1=cone(p,vec2(uAspect*.16,1.05),.57,.15);
@@ -164,6 +187,13 @@ export const atmosphereFragment = `
     if (uMix>.002) b=atmosphere(uTo,vUv);
     float alpha=mix(a.a,b.a,uMix);
     vec3 color=mix(a.rgb*a.a,b.rgb*b.a,uMix)/max(.0001,alpha);
+    if(uPerformer<0. && uFrom!=uTo) {
+      float handoff=sin(uMix*3.14159);
+      float paper=grainField(vUv*vec2(9.3,5.0)+vec2(uTime*.041,-uTime*.062));
+      float veil=gaussian(vUv.y-.27+.13*paper,.23)*handoff*.12;
+      color=mix(color,vec3(.77,.69,.58),veil*.56);
+      alpha+=veil;
+    }
     if(uPerformer==1.||uPerformer==4.) {
       float radius=length((vUv-uDial.xy)*vec2(uAspect,1.));
       alpha*=smoothstep(uDial.z-.001,uDial.z+.004,radius);
