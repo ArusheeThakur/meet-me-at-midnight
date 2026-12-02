@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import gsap from 'gsap'
@@ -18,11 +17,10 @@ type ClockProps = {
   reduced: boolean
   select: (index: number) => void
   motion: ClockMotion
-  rim?: ReactNode
-  hiddenHour?: ReactNode
+  paused: boolean
 }
 
-export function Clock({ selected, reduced, select, motion, rim, hiddenHour }: ClockProps) {
+export function Clock({ selected, reduced, select, motion, paused }: ClockProps) {
   const dial = useRef<SVGSVGElement>(null)
   const hand = useRef<SVGGElement>(null)
   const hours = useRef<(HTMLButtonElement | null)[]>([])
@@ -154,6 +152,23 @@ export function Clock({ selected, reduced, select, motion, rim, hiddenHour }: Cl
     }
   }, [motion, reduced, select])
 
+  useLayoutEffect(()=>{
+    if(!paused) return
+    introduction.current?.kill()
+    travel.current?.kill()
+    detent.current?.kill()
+    drag.current=null
+    command.current=selected
+    position.current.angle=(selected+1)*hourDegrees
+    paintHand(position.current.angle)
+    const frame=window.requestAnimationFrame(()=>{
+      setDragging(false)
+      setIndicated(selected)
+      setChecked(selected)
+    })
+    return ()=>window.cancelAnimationFrame(frame)
+  },[paused,selected])
+
   function pointerAngle(event: PointerEvent<SVGGElement>) {
     const transform = dial.current?.getScreenCTM()
     if (!transform) return null
@@ -237,7 +252,6 @@ export function Clock({ selected, reduced, select, motion, rim, hiddenHour }: Cl
       <svg className="clock__svg" viewBox="0 0 660 660" aria-hidden="true" ref={dial}>
         <Dial selected={indicated} indicated={indicated} reduced={reduced} />
         <Emblems selected={indicated} reduced={reduced} />
-        {rim}
         <g
           className="clock__hand" ref={hand}
           transform={'rotate(' + (reduced ? startingAngle : openingAngle) + ' 330 330)'}
@@ -275,7 +289,6 @@ export function Clock({ selected, reduced, select, motion, rim, hiddenHour }: Cl
           )
         })}
       </div>
-      {hiddenHour}
       <span id="clock-keyboard-help" className="sr-only">
         Use the arrow keys to move between eras. Home selects hour one and End selects hour twelve.
       </span>

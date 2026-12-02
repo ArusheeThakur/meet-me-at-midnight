@@ -2,12 +2,10 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import gsap from 'gsap'
 import { Clock } from './components/clock/Clock'
-import { RimGems, SecretNote, SecretPivot, SecretTarget } from './components/discoveries/DiscoveryUI'
-import { FinaleOverlay } from './components/discoveries/FinaleOverlay'
-import { useDiscovery } from './components/discoveries/useDiscovery'
+import { FinaleClockLight, FinaleEntry, FinaleOverlay } from './components/finale/FinaleOverlay'
+import { useFinale } from './components/finale/useFinale'
 import { Environment } from './components/environment/Environment'
 import { eras, initialEraIndex } from './data/eras'
-import { discoveries, discoveryByEra } from './data/discoveries'
 import type { Era } from './data/eras'
 import { artAt, atmosphereAt, createClockMotion, nearestHour, smooth } from './data/choreography'
 import type { ClockFrame, ClockMotion } from './data/choreography'
@@ -30,8 +28,6 @@ function clockColors(era: Era) {
     '--interface-shadow': pale ? '#fff0e882' : '#0c0a17c5',
   }
 }
-
-const rimIds = eras.map((_, index) => discoveryByEra.get(index)!.id)
 
 const initialColors = clockColors(eras[initialEraIndex]) as CSSProperties
 
@@ -159,7 +155,7 @@ export default function App() {
   const reduced = useReducedMotion()
   const root = useRef<HTMLDivElement>(null)
   const clockStage = useRef<HTMLDivElement>(null)
-  const secret = useDiscovery(motion, root)
+  const finale=useFinale(motion,selected)
 
   useLayoutEffect(() => {
     const page = root.current!
@@ -255,14 +251,14 @@ export default function App() {
 
   return (
     <div className="experience" ref={root} style={initialColors} data-opening={reduced ? undefined : 'true'}
-      data-finale={secret.finale ? 'true' : undefined}>
+      data-finale={finale.run?'true':undefined}>
       <h1 className="sr-only">Meet Me at Midnight</h1>
-      <Environment motion={motion} reduced={reduced} discovery={secret.stage} />
+      <Environment motion={motion} reduced={reduced} finale={finale.current} />
       <div className="experience__frame" aria-hidden="true">
         <i /><i /><i /><i />
       </div>
 
-      <header className="experience__header" inert={Boolean(secret.finale)}>
+      <header className="experience__header" inert={Boolean(finale.run)}>
         <Wordmark />
         <div className="experience__descriptor">
           <span aria-hidden="true">✧</span>
@@ -270,34 +266,29 @@ export default function App() {
         </div>
       </header>
 
-      <main className="experience__center" inert={Boolean(secret.finale)}>
+      <main className="experience__center" inert={Boolean(finale.run)}>
         <div className="clock-stage" ref={clockStage}>
           <Meridian />
           <OpeningEngraving />
-          <Clock selected={selected} reduced={reduced} select={select} motion={motion}
-            rim={<RimGems found={secret.found} ids={rimIds} unlocked={secret.unlocked}/>}
-            hiddenHour={<SecretPivot unlocked={secret.unlocked} ready={secret.ready} enter={secret.enter} buttonRef={secret.pivot}/>}
-          />
+          {finale.run&&<FinaleClockLight />}
+          <Clock selected={selected} reduced={reduced} select={select} motion={motion} paused={Boolean(finale.run)} />
         </div>
-        <EraCaption selected={selected} reduced={reduced} motion={motion} />
+        <div className="experience__editorial">
+          <EraCaption selected={selected} reduced={reduced} motion={motion} />
+          <FinaleEntry enter={finale.enter} entry={finale.entry} />
+        </div>
       </main>
 
-      <footer className="experience__footer" inert={Boolean(secret.finale)}>
+      <footer className="experience__footer" inert={Boolean(finale.run)}>
         <p className="experience__hint">
           <GestureIcon />
           <span>Drag the hand or select an hour</span>
         </p>
-        <div className="experience__discovery">
-          {(secret.found.size===0||secret.unlocked)&&<span className="secret-hint">
-            {secret.unlocked ? 'Another hour waits at the center.' : 'Every hour holds a secret.'}
-          </span>}
-          <span className="secret-count" role="status">{secret.found.size} / {discoveries.length} secrets discovered</span>
-        </div>
         <small className="experience__disclaimer">Unofficial fan project</small>
       </footer>
-      {secret.item&&<SecretTarget key={secret.item.id} item={secret.item} stage={secret.stage} cue={secret.visual} onDiscover={secret.discover}/>}
-      {secret.note&&<SecretNote cue={secret.note} dismiss={secret.dismiss}/>}
-      {secret.finale&&<FinaleOverlay run={secret.finale} root={root} reduced={reduced} onExit={secret.exit} onSkip={secret.skip}/>}
+      {finale.run&&<FinaleOverlay key={finale.run.started} run={finale.run} motion={motion} root={root}
+        reduced={reduced} onExit={()=>finale.end('return')} onReplay={()=>finale.end('replay')}
+        onSkip={finale.skip} onFinish={finale.finish}/>}
     </div>
   )
 }

@@ -264,15 +264,6 @@ button {
   color: var(--interface-trim);
 }
 
-.experience__discovery {
-  position: absolute;
-  bottom: 0;
-  left: calc(50% - 1.5rem);
-  width: 3rem;
-  height: 1.2rem;
-  pointer-events: none;
-}
-
 .experience__disclaimer {
   color: var(--interface-muted);
   font-size: 0.56rem;

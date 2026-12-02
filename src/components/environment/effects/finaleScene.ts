@@ -1,9 +1,9 @@
 import {
   AdditiveBlending, BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group,
   InstancedBufferAttribute, InstancedMesh, LineBasicMaterial, LineSegments, Mesh, PlaneGeometry,
-  Points, RingGeometry, Scene, ShaderMaterial, Vector2,
+  Points, RingGeometry, Scene, ShaderMaterial, Vector2, Vector3,
 } from 'three'
-import { discoveryColors } from '../../../data/discoveries'
+import { eraLights, eraReflections } from '../../finale/finaleMotion'
 import { smooth } from '../../../data/choreography'
 import { seededRandom } from '../../../data/geometry'
 import { fieldNoise } from './stageFrame'
@@ -41,12 +41,20 @@ const skyFragment=`
     color=mix(color,violet,(bank*.63+farBank*.40)*hollow*pow(thickness,2.6)*(.56+.44*ridge));
     float curtain=gaussian(radius-.45-.057*sin(turn*3.7+t*.18),.16);
     color+=vec3(.16,.15,.28)*curtain*cloud*(.34+.55*uAfter);
-    float gate=smoothstep(4.72,5.53,t);
-    float waveRadius=mix(.042,.75,smoothstep(4.75,7.72,t));
+    float gate=smoothstep(4.92,5.82,t);
+    float waveRadius=mix(.042,.75,smoothstep(4.98,8.02,t));
     float wave=gaussian(radius-waveRadius,.018+.059*gate)*gate*(1.-smoothstep(6.4,8.8,t));
     float bloom=exp(-radius*(5.8+4.2*uAfter))*(.35+.43*gate);
     float dustGlow=pow(max(0.,.5+.5*sin(turn*7.+wav*3.4)),5.)*gaussian(radius-.22,.36);
     color+=gold*(wave*.52+bloom*.34+dustGlow*.016);
+    vec2 chart=p*vec2(.89,1.25);
+    float chartRadius=length(chart);
+    float ruled=gaussian(chartRadius-.39,.0018)+gaussian(chartRadius-.62,.0015)
+      +gaussian(chartRadius-.71,.0011);
+    float angleInk=smoothstep(.25,.92,.5+.5*cos(turn*72.));
+    float ticks=angleInk*gaussian(chartRadius-.588,.0071);
+    float polish=pow(.5+.5*cos(turn-t*.22),3.);
+    color+=vec3(.47,.34,.24)*(ruled*(.28+.23*polish)+ticks*.23)*uAfter;
     float sunLine=gaussian(p.y+.246+.026*sin(p.x*3.+t*.27),.012+.024*cloud);
     color+=vec3(.33,.19,.18)*sunLine*gaussian(p.x,.75)*uAfter*.67;
     vec2 grid=vUv*vec2(512.*uAspect,512.);
@@ -64,10 +72,13 @@ const strandPath=`
   const float TAU=6.2831853;
   uniform vec2 uView,uCenter;
   uniform float uAge,uAfter,uRadius;
+  float laneDelay(float lane){
+    return mod(lane,3.)*.11+floor(lane/3.)*.082+sin(lane*2.7)*.057;
+  }
   vec2 memoryPath(float lane,float s,float t){
     float angle=lane*TAU/12.;
     float twist=s*(2.91+.34*sin(lane*2.8))+.25*sin(s*9.+lane*1.8-t*.82);
-    float collapse=smoothstep(3.55,5.68,uAge);
+    float collapse=smoothstep(3.74+laneDelay(lane)*.7,5.61+laneDelay(lane)*.55,uAge);
     float radius=mix(1.62+.54*sin(lane*3.137),.235+.17*sin(lane*2.4),pow(s,1.23));
     radius*=1.-collapse*(.63+.35*s);
     float ripple=(s-.29)*4.;
@@ -78,8 +89,8 @@ const strandPath=`
   }
   vec2 afterPath(float lane,float s,float t){
     float a=s*TAU+lane*1.47+t*(.111+lane*.024);
-    float sweep=1.64+lane*.155+.19*sin(a*3.+lane*.60-t*.12)+.044*sin(a*9.1+t*.13);
-    float fold=.32+.084*sin(a+t*.039+lane*.38);
+    float sweep=1.65+lane*.142+.09*sin(a*2.+lane*.71-t*.18);
+    float fold=.41+.056*sin(t*.21+lane*.68);
     vec2 p=vec2(cos(a)*sweep,sin(a)*sweep*fold);
     float turn=.19+lane*.28+.11*sin(t*.17+lane);
     p=mat2(cos(turn),-sin(turn),sin(turn),cos(turn))*p;
@@ -108,18 +119,24 @@ const threadVertex=`
     vec2 along=normalize(next-past);
     vec2 perp=vec2(-along.y,along.x);
     float ripple=grainField(vec2(s*4.7-t*.22,lane*2.12))-.5;
-    float width=(after?.129:.092)*uRadius;
-    width*=.52+aLane.z*.61+.28*sin(s*16.+lane*3.7+t*.64);
-    width*=after?(.36+sin(s*TAU)*.31+.42*abs(along.x)):sin(s*3.1416)*.76+.22;
-    width=max(width,3.6/uDensity);
-    p+=perp*((uv.y-.5)*width+ripple*width*.58);
+    float width=(after?.147:.112)*uRadius;
+    width*=.59+aLane.z*.50+.22*sin(s*12.+lane*3.7+t*.64);
+    width*=after?(.61+sin(s*TAU)*.22+.19*abs(along.x)):sin(s*3.1416)*.76+.22;
+    // At an orbit's tips the ribbon must be narrower than its bend.
+    // Oversized offsets fold neighboring triangles back over each other.
+    vec2 lead=next-p, trail=p-past;
+    float curvature=2.*abs(lead.x*trail.y-lead.y*trail.x)/
+      max(.0001,length(lead)*length(trail)*length(next-past));
+    width=max(3.8/uDensity,min(width,1.05/max(.0001,curvature)));
+    p+=perp*((uv.y-.5)*width+ripple*width*(after?.13:.26));
     vTrack=uv;
     vTone=vec4(aColor,lane);
-    gl_Position=vec4(p/uView*2.-1.,0.,1.);
+    float depth=uRadius*.61*sin(line*.57-s*(after?TAU:4.7)+t*.22);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,depth,1.);
   }
 `
 const threadFragment=`
-  uniform float uAge,uFlow,uAfter;
+  uniform float uAge,uAfter;
   varying vec2 vTrack;
   varying vec4 vTone;
   ${fieldNoise}
@@ -129,7 +146,7 @@ const threadFragment=`
     bool after=lane>=12.;
     float turbulence=grainField(vec2(s*22.-age*.96,lane*2.8+v*7.3));
     float strands=valueNoise(vec2(s*9.8-age*.39,v*42.+turbulence*2.26+lane));
-    float suture=.18*cos(s*19.+lane*2.4-age*.76)+.048*sin(s*71.-age*.51);
+    float suture=.13*cos(s*17.+lane*2.4-age*.76)+.031*sin(s*43.-age*.51);
     float center=v-.50-suture;
     float coreWidth=.043+.082*strands;
     // Widen subpixel highlights at the renderer's lowest density while
@@ -139,14 +156,18 @@ const threadFragment=`
     float core=gaussian(center,spread)*coreWidth/spread;
     float silk=gaussian(v-.50-suture*.68,.245)*(.40+.60*strands);
     float bite=smoothstep(.07,.16,s)*(1.-smoothstep(.81,1.,s));
-    float lead=smoothstep(s-.11,s+.085,uFlow*1.21);
+    float delay=mod(lane,3.)*.11+floor(lane/3.)*.082+sin(lane*2.7)*.057;
+    float open=smoothstep(1.48+delay,3.95+delay,uAge);
+    float lead=smoothstep(s-.12,s+.115,open*1.24);
     float cut=smoothstep(.008,.17,v)*(1.-smoothstep(.84,.996,v));
     float voile=gaussian(v-.49-suture*.37,.34)*smoothstep(.17,.83,turbulence);
     float haze=(core*.57+silk*.43+voile*(after?.26:.11))*cut*bite;
-    vec3 color=mix(vTone.rgb,vec3(1.,.846,.655),after?.46:.17);
-    color=mix(color,vec3(1.,.962,.873),core*.34+strands*.10);
-    float alpha=haze*(.30+.70*turbulence);
-    alpha*=after ? uAfter*.97 : lead*(1.-smoothstep(4.94,5.95,age))*smoothstep(1.28,2.55,age);
+    float together=smoothstep(4.06,5.59,age);
+    vec3 color=mix(vTone.rgb,vec3(1.,.846,.655),after?.48:.13+together*.61);
+    color=mix(color,vec3(1.,.962,.873),core*.32+strands*.12);
+    float wave=sin(s*8.1+lane*.81-age*.78)*.5+.5;
+    float alpha=haze*(.37+.63*turbulence)*(.51+.49*wave);
+    alpha*=after ? uAfter*1.03 : lead*(1.-smoothstep(5.14,6.18,age))*smoothstep(1.32+delay,2.72+delay,age);
     gl_FragColor=vec4(color,alpha);
   }
 `
@@ -154,7 +175,8 @@ const threadFragment=`
 const moteVertex=`
   attribute vec4 aMote;
   attribute vec3 aColor;
-  uniform float uDensity,uFlow;
+  uniform float uDensity;
+  uniform vec3 uPointer;
   varying vec4 vSprite;
   varying vec3 vColor;
   ${strandPath}
@@ -169,8 +191,9 @@ const moteVertex=`
       float advance=pow(cycle,1.43);
       p=memoryPath(lane,advance,t*.69);
       p+=vec2(sin(lane*2.19+t*1.54+seed*93.),cos(lane+t*.93+seed*51.))*uRadius*(.02+speed*.094);
-      float head=smoothstep(advance-.08,advance+.12,uFlow*1.18);
-      strength=sin(cycle*3.1416)*head*smoothstep(1.28,2.88,t)*(1.-smoothstep(4.78,6.07,t));
+      float delay=laneDelay(lane);
+      float head=smoothstep(advance-.11,advance+.12,smoothstep(1.62+delay,4.02+delay,t)*1.21);
+      strength=sin(cycle*3.1416)*head*smoothstep(1.59+delay,3.03+delay,t)*(1.-smoothstep(5.07,6.22,t));
       size=2.3+aMote.w*aMote.w*(5.7+4.9*speed);
     } else {
       float a=seed*TAU+t*(.024+speed*.117);
@@ -178,8 +201,14 @@ const moteVertex=`
       vec2 center=mix(uCenter,vec2(uView.x*.5,uView.y*.51),.62);
       p=center+uRadius*radius*vec2(cos(a+speed*2.)*(.81+speed*.57),sin(a)*(.68+.31*speed));
       p+=vec2(sin(t*.35+seed*49.),cos(t*.52+seed*31.))*uRadius*.11;
-      strength=(.29+.51*pow(.5+.5*sin(t*(.7+speed*2.)+seed*71.),2.7)) * mix(.43,1.,uAfter);
-      size=2.4+pow(aMote.w,3.)*8.5;
+      float glimpse=fract(t*.047+(lane-12.)*.171+seed*.055);
+      float memory=smoothstep(.26,.36,glimpse)*(1.-smoothstep(.41,.65,glimpse));
+      vec2 away=p-uPointer.xy;
+      float nearPointer=(1.-smoothstep(0.,uRadius*.59,length(away)))*uPointer.z*uAfter;
+      p+=away*nearPointer*.17;
+      strength=(.20+.50*pow(.5+.5*sin(t*(.7+speed*2.)+seed*71.),2.7)) * mix(.43,1.,uAfter);
+      strength+=memory*uAfter*.24+nearPointer*.18;
+      size=2.3+pow(aMote.w,3.)*7.9+memory*uAfter*1.7;
     }
     gl_Position=vec4(p/uView*2.-1.,0.,1.);
     gl_PointSize=max(1.,size*uDensity);
@@ -245,18 +274,17 @@ const ringFragment=`
   }
 `
 
-const palette=discoveryColors.map(value=>new Color(value).convertLinearToSRGB())
-const memoryTints=['#7adabc','#f9d088','#d0a0ff','#fa6e76','#98e1ee','#a7cdbf',
-  '#f9b8e7','#e1eee5','#edb575','#b6b5ff','#b0a5c9','#ffc18c']
-  .map(value=>new Color(value).convertLinearToSRGB())
+const toLight=(value:string)=>new Color(value).convertLinearToSRGB()
+const palette=eraLights.map(toLight)
+const memoryTints=eraLights.map((value,index)=>toLight(value).lerp(toLight(eraReflections[index]),.27))
 const random=seededRandom(131313)
 const particles=821
 
-export function createSecretFinale(){
+export function createFinaleScene(){
   const scene=new Scene()
   const common={
     uAge:{value:0},uView:{value:new Vector2()},uCenter:{value:new Vector2()},
-    uRadius:{value:0},uAfter:{value:0},uFlow:{value:0},uDensity:{value:1},
+    uRadius:{value:0},uAfter:{value:0},uDensity:{value:1},uPointer:{value:new Vector3()},
   }
   const backgroundGeometry=new PlaneGeometry(2,2)
   const backdropMaterial=new ShaderMaterial({
@@ -288,8 +316,8 @@ export function createSecretFinale(){
   const rings=Array.from({length:6},(_,i)=>{
     const group=new Group()
     const material=new ShaderMaterial({
-      vertexShader:ringVertex,fragmentShader:ringFragment,transparent:true,depthTest:false,
-      depthWrite:false,side:DoubleSide,forceSinglePass:true,
+      vertexShader:ringVertex,fragmentShader:ringFragment,transparent:true,depthTest:true,
+      depthWrite:true,side:DoubleSide,forceSinglePass:true,
       uniforms:{uAge:common.uAge,uAlpha:{value:0},uBand:{value:i}},
     })
     const ring=new Mesh(bandGeometry,material)
@@ -314,7 +342,7 @@ export function createSecretFinale(){
   ribbonShape.setAttribute('aLane',new InstancedBufferAttribute(lane,4))
   ribbonShape.setAttribute('aColor',new InstancedBufferAttribute(tints,3))
   const threadsMaterial=new ShaderMaterial({
-    vertexShader:threadVertex,fragmentShader:threadFragment,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:threadVertex,fragmentShader:threadFragment,transparent:true,depthTest:true,depthWrite:false,
     side:DoubleSide,forceSinglePass:true,blending:AdditiveBlending,uniforms:common,
   })
   const threads=new InstancedMesh(ribbonShape,threadsMaterial,16)
@@ -325,8 +353,9 @@ export function createSecretFinale(){
   const cloud=new BufferGeometry()
   const points=new Float32Array(particles*4),colors=new Float32Array(particles*3)
   for(let i=0;i<particles;i++){
-    const lane=i%3===0?12+i%7:i%12
-    const c=palette[(i*7)%palette.length]
+    const era=Math.floor(i/3)%palette.length
+    const lane=i%3===0?12+era:era
+    const c=i%2===0?palette[era]:memoryTints[era]
     points.set([lane,random(),random(),random()],i*4)
     colors.set([c.r,c.g,c.b],i*3)
   }
@@ -343,8 +372,8 @@ export function createSecretFinale(){
   scene.add(dust)
 
   function paint(frame:StageFrame, age:number, density:number){
-    const {view:{width,height},dial}=frame
-    const after=smooth(4.89,6.95,age)
+    const {view:{width,height},dial,pointer}=frame
+    const after=smooth(5.22,7.34,age)
     const dialX=dial.x||width*.5, dialY=dial.y||height*.54
     const centerX=dialX+(width*.5-dialX)*after
     const centerY=dialY+(height*.52-dialY)*after
@@ -354,8 +383,8 @@ export function createSecretFinale(){
     common.uCenter.value.set(centerX,centerY)
     common.uRadius.value=lens
     common.uAfter.value=after
-    common.uFlow.value=smooth(1.10,3.84,age)
     common.uDensity.value=density
+    common.uPointer.value.set(pointer.x*width,(1-pointer.y)*height,pointer.strength)
     backdropMaterial.uniforms.uReveal.value=smooth(.64,1.34,age)
     backdropMaterial.uniforms.uAspect.value=width/height
     backdropMaterial.uniforms.uCenter.value.set(centerX/width,centerY/height)
@@ -369,7 +398,8 @@ export function createSecretFinale(){
       const radius=lens*(1-i*.139)
       const side=i%2===0?1:-1
       const eye=rotate*(i-.8)*.15
-      const fade=1-smooth(4.05+i*.07,6.11+i*.05,age)
+      const fade=1-smooth(4.32+i*.07,6.25+i*.05,age)
+      material.depthWrite=fade>.27
       material.uniforms.uAlpha.value=awake*fade*(1-i*.056)
       group.visible=fade>.003
       group.position.set(dialX+split*side*lens*.094*i, dialY+Math.sin(i*.91)*lens*.11*split,

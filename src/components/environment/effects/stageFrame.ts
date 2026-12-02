@@ -10,7 +10,6 @@ export type StageFrame = {
   pointer: PointerField
   surge: number
   impactAge: number
-  secret?: { intensity: number; anchor: (x: number, y: number) => void }
 }
 
 export const fieldNoise = `

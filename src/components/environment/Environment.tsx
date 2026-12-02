@@ -10,7 +10,7 @@ import { useArtworkPreload } from '../../hooks/useArtworkPreload'
 import { Artwork } from './Artwork'
 import type { Actor, RegisterActor } from './Artwork'
 import { ParticleField } from './ParticleField'
-import type { DiscoveryStage } from '../discoveries/discoveryState'
+import type { FinaleRun } from '../finale/finaleMotion'
 import { SceneAccents } from './SceneAccents'
 import './environment.css'
 
@@ -71,7 +71,7 @@ function showArtwork(layers: Layers, index: number | undefined, visible: boolean
   layer.style.visibility = visible ? 'visible' : 'hidden'
 }
 
-export function Environment({ motion, reduced, discovery }: { motion: ClockMotion; reduced: boolean; discovery: DiscoveryStage }) {
+export function Environment({ motion, reduced, finale }: { motion: ClockMotion; reduced: boolean; finale: RefObject<FinaleRun|null> }) {
   const ready = useArtworkPreload(motion)
   const loaded = useRef(ready)
   const backgrounds = useRef<Layers>([])
@@ -214,7 +214,7 @@ export function Environment({ motion, reduced, discovery }: { motion: ClockMotio
         <div className="stage-impact" ref={impact} />
         <div className="environment__grain" />
       </div>
-      <ParticleField motion={motion} reduced={reduced} discovery={discovery} />
+      <ParticleField motion={motion} reduced={reduced} finale={finale} />
     </>
   )
 }

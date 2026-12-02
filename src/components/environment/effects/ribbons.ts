@@ -4,7 +4,7 @@ import type { StageFrame } from './stageFrame'
 
 const vertex = `
   uniform vec2 uSize, uPointer;
-  uniform float uTime, uForm, uLeaving, uKind, uStrand, uHeart;
+  uniform float uTime, uForm, uLeaving, uKind, uStrand;
   varying vec2 vUv;
   varying vec3 vCloth;
   ${fieldNoise}
@@ -18,13 +18,6 @@ const vertex = `
       float x=-.17+1.34*s+.031*cos(s*12.-t*.55)+i*.022;
       float y=.40+.211*sin(s*6.8-.69+i*1.22)+.054*sin(s*15.8+t*.39)+breeze*.083;
       p=vec3(x,y,.080*cos(s*11.+t*.25));
-      float bend=s*6.283185;
-      float heartY=13.*cos(bend)-5.*cos(bend*2.)-2.*cos(bend*3.)-cos(bend*4.);
-      vec3 heart=vec3(.5+pow(abs(sin(bend)),3.)*sign(sin(bend))*.285,.47+heartY*.0175,
-        .072*cos(bend+i*.58)+i*.012);
-      heart.x+=.019*breeze;
-      heart.y+=.016*breeze;
-      p=mix(p,heart,uHeart*.94);
       p.y+=uLeaving*(1.-uForm)*(.20+.29*s);
       p.x+=uLeaving*(1.-uForm)*.31;
     } else {
@@ -101,7 +94,7 @@ export function createRibbons() {
       depthWrite: false, depthTest: false, forceSinglePass: true,
       uniforms: {
         uSize: { value: new Vector2(1,1) }, uPointer: { value: new Vector2() }, uTime: { value: 0 },
-        uForm: { value: 0 }, uLeaving: { value: 0 }, uKind: { value: 0 }, uStrand: { value: index }, uHeart: { value: 0 },
+        uForm: { value: 0 }, uLeaving: { value: 0 }, uKind: { value: 0 }, uStrand: { value: index },
       },
     })
     const mesh = new Mesh(geometry,material)
@@ -111,7 +104,7 @@ export function createRibbons() {
     return mesh
   })
 
-  function paint({ era, presence, pointer, leaving, time, view, secret }: StageFrame) {
+  function paint({ era, presence, pointer, leaving, time, view }: StageFrame) {
     const count = strands.get(era) ?? 0
     group.visible = count > 0 && presence > .006
     if (!group.visible) return
@@ -125,7 +118,6 @@ export function createRibbons() {
       uniforms.uKind.value = era
       uniforms.uLeaving.value = leaving ? 1 : 0
       uniforms.uTime.value = time
-      uniforms.uHeart.value = era===3?(secret?.intensity??0):0
     })
   }
 

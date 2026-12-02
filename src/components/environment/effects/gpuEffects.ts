@@ -12,7 +12,7 @@ import { createFearless } from './fearless'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
-import { createSecretFinale } from './secretFinale'
+import { createFinaleScene } from './finaleScene'
 import { createSpeakNowFireworks } from './speakNowFireworks'
 import { createSpeakNowGarden } from './speakNowGarden'
 import { createSpecularObjects } from './specularObjects'
@@ -94,7 +94,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   let fearless: ReturnType<typeof createFearless> | undefined
   let garden: ReturnType<typeof createSpeakNowGarden> | undefined
   let fireworks: ReturnType<typeof createSpeakNowFireworks> | undefined
-  let finale: ReturnType<typeof createSecretFinale> | undefined
+  let finale: ReturnType<typeof createFinaleScene> | undefined
 
   function resizeRenderer() {
     const mobile = view.width < 680
@@ -158,17 +158,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       scene.add(woodland.group)
     }
     woodland?.paint(stage)
-    slowFrames = frame.dt > .054 ? slowFrames+1 : Math.max(0,slowFrames-1)
-    steadyFrames = frame.dt > .04 ? 0 : steadyFrames+1
-    if (slowFrames >= 12 && quality > .69) {
-      quality = Math.max(.69,quality*.83)
-      slowFrames = steadyFrames = 0
-      resizeRenderer()
-    } else if (steadyFrames >= 150 && quality < 1) {
-      quality = Math.min(1,quality*1.11)
-      steadyFrames = 0
-      resizeRenderer()
-    }
+    trackQuality(frame.dt)
     const density = renderer.getPixelRatio()
     const auroraLight=celestial.paint(frame.celestial,stage,density)
     sculpturalWater.paint(stage,density)
@@ -188,8 +178,23 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     renderer.render(scene,camera)
   }
 
-  function paintFinale(stage:StageFrame, age:number) {
-    finale ??= createSecretFinale()
+  function trackQuality(dt:number) {
+    slowFrames = dt > .054 ? slowFrames+1 : Math.max(0,slowFrames-1)
+    steadyFrames = dt > .04 ? 0 : steadyFrames+1
+    if (slowFrames >= 12 && quality > .69) {
+      quality = Math.max(.69,quality*.83)
+      slowFrames = steadyFrames = 0
+      resizeRenderer()
+    } else if (steadyFrames >= 150 && quality < 1) {
+      quality = Math.min(1,quality*1.11)
+      steadyFrames = 0
+      resizeRenderer()
+    }
+  }
+
+  function paintFinale(stage:StageFrame, age:number, dt:number) {
+    trackQuality(dt)
+    finale ??= createFinaleScene()
     finale.paint(stage,age,renderer.getPixelRatio())
     renderer.render(finale.scene,camera)
   }
