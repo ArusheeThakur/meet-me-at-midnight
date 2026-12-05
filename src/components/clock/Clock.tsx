@@ -2,8 +2,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
 import gsap from 'gsap'
 import { eras, hourDegrees, initialEraIndex, wrapHour } from '../../data/eras'
-import { dialEase, nearestHour, openingAngle, shortestDelta, smooth } from '../../data/choreography'
-import type { ClockMotion } from '../../data/choreography'
+import { dialEase, mix, nearestHour, openingAngle, shortestDelta, smooth } from '../../data/choreography'
+import type { ClockMotion, Handoff } from '../../data/choreography'
 import { polar } from '../../data/geometry'
 import { Dial, Pivot } from './Dial'
 import { Emblems } from './Emblems'
@@ -25,7 +25,7 @@ export function Clock({ selected, reduced, select, motion, introReady }: ClockPr
   const hand = useRef<SVGGElement>(null)
   const hours = useRef<(HTMLButtonElement | null)[]>([])
   const position = useRef({ angle: reduced ? startingAngle : openingAngle })
-  const travel = useRef<gsap.core.Timeline | null>(null)
+  const travel = useRef<gsap.core.Tween | null>(null)
   const introduction = useRef<gsap.core.Tween | null>(null)
   const detent = useRef<gsap.core.Tween | null>(null)
   const drag = useRef<{ id: number; lastAngle: number; startAngle: number } | null>(null)
@@ -38,23 +38,26 @@ export function Clock({ selected, reduced, select, motion, introReady }: ClockPr
     hand.current?.setAttribute('transform', 'rotate(' + angle + ' 330 330)')
   }
 
-  function sweep(transit = false) {
+  function sweep() {
     const { angle } = position.current
     paintHand(angle)
-    motion.sweep(angle, transit)
+    motion.sweep(angle)
     setIndicated(nearestHour(angle))
   }
 
   function turnTo(index: number, mode: 'settle' | 'select', impact = true) {
     const state = position.current
-    const delta = shortestDelta((index + 1) * hourDegrees, state.angle)
-    const target = state.angle + delta
+    const start = state.angle
+    const delta = shortestDelta((index + 1) * hourDegrees, start)
+    const target = start + delta
+    const visible = motion.read()
     travel.current?.kill()
     detent.current?.kill()
     command.current = index
     setChecked(index)
 
     function finish() {
+      travel.current = null
       state.angle = target
       paintHand(target)
       setIndicated(index)
@@ -62,8 +65,7 @@ export function Clock({ selected, reduced, select, motion, introReady }: ClockPr
       select(index)
       if (reduced || Math.abs(delta) < 0.02) return
 
-      // The hand springs against its stop. The scene stays at the exact
-      // detent, so the tiny rebound cannot reopen the adjacent act.
+      // Spring the visible hand without reopening the adjacent scene.
       const spring = { offset: Math.sign(delta) * .94 }
       paintHand(target + spring.offset)
       detent.current = gsap.to(spring, {
@@ -72,42 +74,58 @@ export function Clock({ selected, reduced, select, motion, introReady }: ClockPr
       })
     }
 
-    if (reduced || Math.abs(delta) < 0.02) {
+    if (reduced || (Math.abs(delta) < 0.02 && (mode === 'settle' || visible.from === visible.to))) {
       finish()
       return
     }
 
-    const sweepTravel = gsap.timeline({ onComplete: finish })
     const span = Math.abs(delta) / hourDegrees
-    if (mode === 'select') {
-      const breath = { amount: 0 }
-      sweepTravel.to(breath, {
-        amount: 1, duration: .24, ease: 'sine.inOut',
-        onUpdate: () => motion.prepare(breath.amount),
-      })
-    }
-    if (span > 1.22) {
-      const direction = Math.sign(delta)
-      const source = state.angle + shortestDelta((nearestHour(state.angle) + 1) * hourDegrees, state.angle)
-      const crossing = source + direction * hourDegrees * .49
-      sweepTravel.to(state, {
-        angle: direction * (crossing - state.angle) < 0 ? state.angle : crossing,
-        duration: .45, ease: 'sine.inOut', onUpdate: () => sweep(),
-      })
-      sweepTravel.to(state, {
-        angle: target - direction * hourDegrees * .5,
-        duration: .27 + Math.min(.28, (span - 1) * .052), ease: 'sine.inOut', onUpdate: () => sweep(true),
-      })
-      sweepTravel.to(state, { angle: target, duration: 1.45, ease: 'power1.out', onUpdate: () => sweep() })
-    } else {
-      sweepTravel.to(state, {
+    if (mode === 'settle') {
+      travel.current = gsap.to(state, {
         angle: target,
-        duration: mode === 'settle' ? .43 + span * .47 : 1.92,
-        ease: mode === 'settle' ? 'power2.out' : dialEase,
-        onUpdate: () => sweep(),
+        duration: .43 + span * .47,
+        ease: 'power2.out',
+        onUpdate: sweep,
+        onComplete: finish,
       })
+      return
     }
-    travel.current = sweepTravel
+
+    const hasHandoff = visible.from !== visible.to
+    const reuse = hasHandoff && (index === visible.from || index === visible.to)
+    const anchorProgress = visible.progress < .5 ? 0 : 1
+    const anchor = anchorProgress === 0 ? visible.from : visible.to
+    const settleDistance = hasHandoff && !reuse ? Math.abs(visible.progress - anchorProgress) : 0
+    const settlePortion = settleDistance * .42
+    const destinationProgress = index === visible.from ? 0 : 1
+    const destination: Handoff = { from: anchor, to: index, direction: delta < 0 ? -1 : 1 }
+    const turn = { progress: 0 }
+
+    function paintTravel() {
+      const t = turn.progress
+      state.angle = mix(start, target, t)
+      paintHand(state.angle)
+
+      // Keep the selected scenes while the hand crosses other numerals.
+      // An interrupted handoff finishes at its closest scene before it changes pairs.
+      const retaining = reuse || t < settlePortion
+      const pair = retaining ? visible : destination
+      const progress = reuse ? mix(visible.progress, destinationProgress, t)
+        : retaining ? mix(visible.progress, anchorProgress, smooth(0, settlePortion, t))
+        : (t - settlePortion) / (1 - settlePortion)
+      motion.transition(state.angle, pair, progress)
+      setIndicated(progress < .5 ? pair.from : pair.to)
+    }
+
+    paintTravel()
+    travel.current = gsap.to(turn, {
+      progress: 1,
+      duration: reuse ? .72 + 1.08 * Math.abs(destinationProgress - visible.progress)
+        : Math.min(2.24, 1.62 + span * .17),
+      ease: dialEase,
+      onUpdate: paintTravel,
+      onComplete: finish,
+    })
   }
 
   const finishOpening = useCallback(() => {
@@ -203,11 +221,11 @@ export function Clock({ selected, reduced, select, motion, introReady }: ClockPr
 
     const index = commit ? nearestHour(position.current.angle) : selected
     const moved = Math.abs(position.current.angle - gesture.startAngle) > .35 || index !== selected
-    turnTo(index, 'settle', commit && moved)
+    turnTo(index, commit ? 'settle' : 'select', commit && moved)
   }
 
   function choose(index: number) {
-    if (drag.current !== null || (index === command.current && motion.read().settled)) return
+    if (drag.current !== null || index === command.current) return
     turnTo(index, 'select')
   }
 

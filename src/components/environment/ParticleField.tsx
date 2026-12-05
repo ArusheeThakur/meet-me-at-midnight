@@ -191,11 +191,13 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
       if (reduced) render(performance.now(),0)
     }
 
+    function paintAt(now: number) {
+      render(now, last ? Math.min(.065, Math.max(0,(now-last)/1000)) : 0)
+      last = now
+    }
+
     function tick(now: number) {
-      if (!last || now - last >= 31) {
-        render(now, last ? Math.min(.065,(now-last)/1000) : 0)
-        last = now
-      }
+      if (!last || now - last >= 31) paintAt(now)
       request = window.requestAnimationFrame(tick)
     }
 
@@ -270,11 +272,9 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
     resize()
     const unsubscribe = motion.subscribe((frame) => {
       if (reduced) render(performance.now(),0)
-      else if ((artAt(frame)?.index ?? -1) !== renderedEra) {
-        // The clock can skip a detent between renderer frames. Conceal the
-        // previous foreground until the shared renderer paints the new act.
-        back.style.visibility = 'hidden'
-        front.style.visibility = 'hidden'
+      else if (!document.hidden && (artAt(frame)?.index ?? -1) !== renderedEra) {
+        // Paint the new performer with the DOM handoff instead of blanking the effects.
+        paintAt(performance.now())
       }
     })
     if (!reduced) {

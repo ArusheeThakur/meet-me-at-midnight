@@ -200,6 +200,7 @@ export default function App() {
         engraving: 1 - smooth(.44, .63, opening),
         ring: smooth(.17, .48, opening),
         body: smooth(.16, .48, opening),
+        shadow: smooth(.24, .88, opening),
         title: smooth(.73, .96, opening),
         ui: .54 + .46 * smooth(.06, .34, opening),
         announcement: (1 - handoff) * smooth(0, .085, opening),

@@ -26,9 +26,9 @@ export type ClockFrame = {
   settled: boolean
   impactAt: number | null
   opening?: number
-  anticipation?: number
-  transit?: boolean
 }
+
+export type Handoff = Pick<ClockFrame, 'from' | 'to' | 'direction'>
 
 export function frameAtAngle(angle: number, previous: ClockFrame): ClockFrame {
   const hour = angle / hourDegrees - 1
@@ -71,14 +71,17 @@ export function createClockMotion() {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    sweep(angle: number, transit = false) {
-      publish({ ...frameAtAngle(angle, frame), transit })
+    sweep(angle: number) {
+      publish(frameAtAngle(angle, frame))
+    },
+    transition(angle: number, handoff: Handoff, progress: number) {
+      publish({
+        angle, from: handoff.from, to: handoff.to, direction: handoff.direction,
+        progress, sector: null, settled: false, impactAt: null,
+      })
     },
     open(angle: number, opening: number) {
       publish({ ...initial, angle, opening })
-    },
-    prepare(anticipation: number) {
-      publish({ ...frame, anticipation, impactAt: null })
     },
     land(angle: number, impact: boolean) {
       const index = nearestHour(angle)
@@ -130,7 +133,6 @@ export function artAt(frame: ClockFrame, reduced = false): ArtPose | null {
   if (!reduced && frame.opening !== undefined) {
     return { index: initialEraIndex, act: 'enter', progress: smooth(.10, .88, frame.opening) }
   }
-  if (frame.transit && !reduced) return null
   if (reduced || frame.from === frame.to) {
     return { index: reduced ? nearestHour(frame.angle) : frame.to, act: 'rest', progress: 1 }
   }
@@ -154,8 +156,7 @@ export function atmosphereAt(frame: ClockFrame) {
   const handoff = smooth(from.exitEnd - .07, to.enterStart + .11, frame.progress)
   return {
     outgoingCover: from.cover,
-    outgoingOpacity: Math.max(strength * (1 - handoff) * from.coverStrength, (frame.anticipation ?? 0) * .39,
-      frame.transit ? .54 : 0),
+    outgoingOpacity: strength * (1 - handoff) * from.coverStrength,
     incomingCover: to.cover,
     incomingOpacity: strength * handoff * to.coverStrength,
     lighting: frame.from === frame.to ? 1 : smooth(.03, .97, frame.progress),

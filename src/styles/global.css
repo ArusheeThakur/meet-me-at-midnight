@@ -433,8 +433,8 @@ button {
     transparent calc(var(--opening-ring, 0) * 1turn + .09turn), transparent);
 }
 
-.experience[data-opening='true'] .clock::before,
-.experience[data-opening='true'] .meridian { opacity: calc(var(--opening-body, 0) * .5); }
+.experience[data-opening='true'] .clock::before { opacity: var(--opening-shadow, 0); }
+.experience[data-opening='true'] .meridian { opacity: calc(var(--opening-body, 0) * .56); }
 .experience[data-opening='true'] .era-caption {
   opacity: var(--opening-title, 0);
   clip-path: inset(0 0 calc((1 - var(--opening-title, 0)) * 100%) 0);
