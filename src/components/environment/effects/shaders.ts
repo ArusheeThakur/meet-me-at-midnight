@@ -10,7 +10,7 @@ export const screenVertex = `
 
 export const atmosphereFragment = `
   varying vec2 vUv;
-  uniform float uTime, uAspect, uMix, uFrom, uTo, uPresence, uPerformer, uIntroLight, uAurora;
+  uniform float uTime, uAspect, uMix, uFrom, uTo, uPresence, uPerformer, uIntroLight, uAurora, uMeadowDial;
   uniform vec3 uPointer, uDial;
   ${fieldNoise}
 
@@ -36,9 +36,19 @@ export const atmosphereFragment = `
     float low=gaussian(uv.y-.19,.30);
 
     if (era==0.) {
-      float dawn=gaussian(uv.x-.24,.37)*gaussian(uv.y-.27+.14*sin(uv.x*11.),.23);
-      float undergrowth=smoothstep(.24,.8,mist)*low;
-      return vec4(mix(vec3(.24,.48,.42),vec3(.97,.82,.40),dawn*mist),undergrowth*.62+dawn*.095);
+      vec2 sun=vec2(uAspect*.21,1.025);
+      float current=(valueNoise(vec2(t*.089,39.))- .5)*.17;
+      float bough=grainField(vec2(atan(p.x-sun.x,sun.y-p.y)*17.1, t*.039));
+      float shafts=cone(p,sun,.31+current,.076)+cone(p,sun,.71+current,.11)*.64
+        +cone(p,sun,-.16+current,.061)*.39+cone(p,sun,1.21+current,.16)*.24;
+      float morning=gaussian(length((p-sun)*vec2(.87,.72)),.58);
+      float light=morning*.255+shafts*(.12+.29*bough);
+      float drift=grainField(p*vec2(3.9,13.6)+vec2(t*.031,-t*.052));
+      float banks=gaussian(uv.y-.235+.049*sin(p.x*4.4+t*.16),.061+.102*mist);
+      float grassFog=banks*(.075+.31*drift)+low*mist*.069;
+      vec3 dew=mix(vec3(.29,.57,.51),vec3(.73,.79,.55),bough*.7+mist*.18);
+      vec3 amber=mix(vec3(.87,.72,.41),vec3(1.,.91,.69),morning*.57+bough*.14);
+      return vec4(mix(dew,amber,light/max(.001,light+grassFog)),light+grassFog);
     }
 
     if (era==1.) {
@@ -197,6 +207,10 @@ export const atmosphereFragment = `
     if(uPerformer==1.||uPerformer==4.) {
       float radius=length((vUv-uDial.xy)*vec2(uAspect,1.));
       alpha*=smoothstep(uDial.z-.001,uDial.z+.004,radius);
+    }
+    if(uMeadowDial>.001) {
+      float radius=length((vUv-uDial.xy)*vec2(uAspect,1.));
+      alpha*=mix(1.,smoothstep(uDial.z-.002,uDial.z+.009,radius),uMeadowDial);
     }
     gl_FragColor=vec4(color,alpha*uIntroLight);
   }

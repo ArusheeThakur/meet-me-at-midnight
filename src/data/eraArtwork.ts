@@ -42,9 +42,14 @@ function place(
 
 export const eraArtwork = {
   debut: [
-    place('meadow-grasses', 'distance', [36, 100, 45], [43, 95, 91], 'grow', 'sway', { opacity: .73, blur: 1 }),
-    place('wildflower-bank-left', 'foreground', [3, 82, 31], [-3, 88, 50], 'grow', 'sway', { direction: -1, delay: .16, opacity: .83 }),
-    place('wildflower-bank-right', 'foreground', [98, 83, 32], [104, 89, 47], 'grow', 'sway', { delay: .28, opacity: .81 }),
+    place('spring-garden', 'distance', [50, 50, 100], [50, 50, 100], 'mist', 'still', { parallax: .13, opacity: .88 }),
+    place('meadow-grasses', 'distance', [44, 97, 59], [44, 96, 98], 'grow', 'sway', { opacity: .82, blur: .8 }),
+    place('meadow-grasses', 'distance', [14, 82, 39], [2, 83, 54], 'grow', 'sway',
+      { direction: -1, scaleX: -1, rotation: -8, delay: .21, opacity: .31, blur: 2.2 }),
+    place('meadow-grasses', 'distance', [88, 88, 34], [98, 87, 53], 'grow', 'sway',
+      { rotation: 9, delay: .31, opacity: .39, blur: 1.8 }),
+    place('wildflower-bank-left', 'foreground', [3, 83, 35], [-3, 88, 56], 'grow', 'sway', { direction: -1, delay: .09, opacity: .91 }),
+    place('wildflower-bank-right', 'foreground', [97, 86, 37], [104, 89, 54], 'grow', 'sway', { delay: .16, opacity: .89 }),
     place('blue-green-butterfly', 'middle', [22, 38, 16], [16, 29, 24], 'butterfly', 'butterfly', { rotation: -13, direction: -1, delay: .39 }),
     place('firefly-gold', 'foreground', [21, 77, 5], [16, 70, 10], 'bloom', 'firefly', { delay: .69 }),
     place('firefly-amber', 'middle', [81, 35, 4], [88, 33, 9], 'bloom', 'firefly', { delay: .73, direction: -1 }),
@@ -146,7 +151,7 @@ const liveReplacements = new Set([
 
 export function artworkReplacement(file: string) {
   if (file === 'curled-manuscript' || file === 'overlapping-paper-sheets') return 'paper'
-  return liveReplacements.has(file) ? 'webgl' : undefined
+  return file === 'blue-green-butterfly' || liveReplacements.has(file) ? 'webgl' : undefined
 }
 
 export function artworkUrl(index: number, { file, sourceFolder }: ArtworkPlacement) {

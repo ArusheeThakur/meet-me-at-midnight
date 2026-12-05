@@ -36,11 +36,11 @@
 }
 
 .environment__scene[data-era='debut'] {
-  --sky-top: #122e30;
-  --sky-bloom: #375848;
-  --sky-light: #6c8261;
-  --sky-foot: #0e2423;
-  --sky-location: 55% 48%;
+  background:
+    radial-gradient(ellipse 46% 63% at 17% 7%, #dac78b 0%, #9aab77a8 34%, transparent 83%),
+    radial-gradient(ellipse 62% 48% at 77% 25%, #478780 0%, #346f69a0 44%, transparent 89%),
+    radial-gradient(ellipse 70% 29% at 43% 75%, #82946f 0%, #547b62b5 54%, transparent 100%),
+    linear-gradient(168deg, #23494a 1%, #3c7369 49%, #284f43 81%, #142f30 100%);
 }
 
 .environment__scene[data-era='fearless'] {
@@ -187,6 +187,45 @@
 .artwork[data-depth='distance'] { z-index: 0; }
 .artwork[data-depth='middle'] { z-index: 1; }
 .artwork[data-depth='foreground'] { z-index: 2; }
+
+[data-art-era='debut'] [data-art='spring-garden'] {
+  inset: -2%;
+  width: 104%;
+  height: 104%;
+  transform: translate(
+    calc(var(--pointer-x, 0px) * var(--parallax)),
+    calc(var(--pointer-y, 0px) * var(--parallax))
+  );
+}
+
+[data-art='spring-garden'] :is(.artwork__staging, .artwork__entrance, .artwork__ambient) {
+  width: 100%;
+  height: 100%;
+}
+
+[data-art='spring-garden'] .artwork__entrance {
+  opacity: var(--spring-garden-reveal, 0);
+}
+
+[data-art='spring-garden'] .artwork__ambient::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background:
+    linear-gradient(180deg, #123c38af 0%, #1d59524d 16%, transparent 32%, #19534b34 59%, #0c2929da 100%),
+    radial-gradient(ellipse 45% 58% at 51% 48%, #18615a64 0%, transparent 96%);
+}
+
+.artwork[data-art='spring-garden'] img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 51% 58%;
+  filter: brightness(.84) saturate(.91);
+}
+
+[data-art-era='debut'] [data-art='meadow-grasses'] .artwork__ambient {
+  transform-origin: 50% 94%;
+}
 
 [data-art-era='speak-now'] [data-art='wisteria-garden'] {
   inset: 0;
@@ -386,7 +425,7 @@
   --fog: #9484b23d;
 }
 
-.environment__atmosphere-layer[data-air='debut'] { --light: #fee7a24d; --fog: #c8c6a42a; }
+.environment__atmosphere-layer[data-air='debut'] { --light: #ffe4a04e; --fog: #c5e1ba27; }
 .environment__atmosphere-layer[data-air='fearless'] { --light: #ffe5a183; --fog: #fff1bf29; --veil: #34221932; }
 .environment__atmosphere-layer[data-air='speak-now'] { --light: #ffd3b555; --fog: #b993d54f; --veil: #21112e30; }
 .environment__atmosphere-layer[data-air='red'] { --light: #ef9a564e; --fog: #e28a5433; }
@@ -618,6 +657,8 @@
     transparent calc(var(--dial-size, var(--clock-size)) * .424),
     #000 calc(var(--dial-size, var(--clock-size)) * .499));
 }
+
+.experience[data-webgl-front='debut'] .environment__fluid--webgl { z-index: 3; }
 
 .experience[data-webgl-front='fearless'] .environment__fluid--webgl {
   z-index: 3;

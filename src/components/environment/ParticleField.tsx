@@ -135,7 +135,8 @@ export function ParticleField({ motion, reduced }: { motion: ClockMotion; reduce
         if (!reduced) bubbles.drawPops(ctx,view,bubbleWeight)
       }
       root.dataset.livingGpu = String(Boolean(gpu))
-      root.dataset.webglFront = gpu && pose?.index === 1 ? 'fearless'
+      root.dataset.webglFront = gpu && pose?.index === 0 ? 'debut'
+        : gpu && pose?.index === 1 ? 'fearless'
         : gpu && atCoast ? 'coast'
         : String(Boolean(gpu && pose && [3,6,8,11].includes(pose.index)))
       back.dataset.renderer = reduced ? 'static' : gpu ? 'webgl' : 'canvas'

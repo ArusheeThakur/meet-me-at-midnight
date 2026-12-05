@@ -9,6 +9,10 @@ export function paintArtwork(element: HTMLElement, placement: ArtworkPlacement, 
   const side = placement.direction
   const delay = placement.delay
   const amount = resting ? 1 : enter ? smooth(delay * .39, 1, pose.progress) : 1 - smooth(0, 1 - delay * .12, pose.progress)
+  if (placement.file === 'spring-garden') {
+    element.style.setProperty('--spring-garden-reveal', String(smooth(.015, .65, amount)))
+    return
+  }
   if (placement.file === 'golden-woodland') {
     const clearing = enter ? smooth(.11, .92, amount) : smooth(.06, .94, amount)
     element.style.setProperty('--woodland-clearing', String(clearing))

@@ -124,7 +124,7 @@ export function Clock({ selected, reduced, select, motion, introReady }: ClockPr
     const target=(command.current+1)*hourDegrees
     const intro={time:motion.read().opening ?? 0}
     const tween=gsap.to(intro,{
-      time:1,duration:3.72*(1-intro.time),ease:'none',
+      time:1,duration:4*(1-intro.time),ease:'none',
       onUpdate:()=>{
         const angle=openingAngle+(target-openingAngle)*smooth(.35,.80,intro.time)
         position.current.angle=angle

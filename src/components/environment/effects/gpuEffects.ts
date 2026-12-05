@@ -1,5 +1,5 @@
 import {
-  DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Mesh,
+  CircleGeometry, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Mesh, MeshBasicMaterial,
   Object3D, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector3, WebGLRenderer,
 } from 'three'
 import { smooth } from '../../../data/choreography'
@@ -9,6 +9,7 @@ import { createCelestial } from './celestial'
 import type { CelestialPose } from './celestial'
 import { createEvermoreWoodland } from './evermoreWoodland'
 import { createFearless } from './fearless'
+import { createMeadowFlight } from './meadowFlight'
 import { createRibbons } from './ribbons'
 import type { EraBlend, Viewport } from './simulation'
 import { atmosphereFragment, bubbleFragment, bubbleVertex, screenVertex } from './shaders'
@@ -42,7 +43,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     depthTest:false, depthWrite:false, transparent:true,
     uniforms: {
       uTime:{value:0}, uAspect:{value:1}, uMix:{value:1}, uFrom:{value:0}, uTo:{value:0},
-      uPresence:{value:0}, uPerformer:{value:-1}, uIntroLight:{value:1}, uAurora:{value:0},
+      uPresence:{value:0}, uPerformer:{value:-1}, uIntroLight:{value:1}, uAurora:{value:0}, uMeadowDial:{value:0},
       uPointer:{value:new Vector3(.5,.5,0)}, uDial:{value:new Vector3()},
     },
   })
@@ -58,9 +59,18 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
   const sculpturalWater = createWater()
   const ribbons = createRibbons()
   const botanicals = createBotanicals()
+  const meadow = createMeadowFlight()
+  scene.add(meadow.group)
+  // The visible dial stays in the DOM. This depth-only disc occludes stems
+  // and butterflies that travel behind it, while the rim vines stay in front.
+  const dialDepth = new Mesh(new CircleGeometry(1, 96), new MeshBasicMaterial({ colorWrite: false }))
+  dialDepth.visible = false
+  dialDepth.renderOrder = -1
+  scene.add(dialDepth)
   const specular = createSpecularObjects()
   const particles = createStageParticles()
-  const stages = [ribbons, botanicals, specular]
+  const stages = [ribbons, specular]
+  scene.add(botanicals.group)
   scene.add(sculpturalWater.group)
   for (const effect of stages) {
     effect.group.visible = false
@@ -140,6 +150,15 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     const { time, pointer } = stage
     paintBubbles(frame)
     for (const effect of stages) effect.paint(stage)
+    const opening = frame.opening
+    botanicals.paint(stage, opening)
+    meadow.paint(stage, opening, frame.dt, quality)
+    const disk = stage.era !== 0 ? 0 : opening === undefined ? 1 : smooth(.30,.49,opening)
+    dialDepth.visible = disk > .21 && stage.dial.radius > 0
+    if (dialDepth.visible) {
+      dialDepth.position.set(stage.dial.x,stage.dial.y,105)
+      dialDepth.scale.setScalar(stage.dial.radius)
+    }
     if (stage.era === 1 && !fearless) {
       fearless = createFearless()
       scene.add(fearless.group)
@@ -171,11 +190,11 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     const density = renderer.getPixelRatio()
     const auroraLight=celestial.paint(frame.celestial,stage,density)
     sculpturalWater.paint(stage,density)
-    particles.paint(stage,density)
+    particles.paint(stage,density,opening)
     const uniforms = atmosphere.uniforms
     uniforms.uTime.value=time
-    const opening=frame.opening
-    uniforms.uIntroLight.value=opening===undefined?1:smooth(.21,.87,opening)
+    uniforms.uIntroLight.value=opening===undefined?1:.73+.27*smooth(.02,.38,opening)
+    uniforms.uMeadowDial.value=disk
     uniforms.uAurora.value=auroraLight
     uniforms.uFrom.value=blend.from
     uniforms.uTo.value=blend.to
@@ -183,7 +202,7 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
     uniforms.uPresence.value=stage.presence
     uniforms.uPerformer.value=stage.era
     uniforms.uPointer.value.set(pointer.x,1-pointer.y,pointer.strength)
-    if (stage.era === 1 || stage.era === 4) uniforms.uDial.value.set(stage.dial.x/view.width,stage.dial.y/view.height,stage.dial.radius/view.height)
+    if (stage.era === 0 || stage.era === 1 || stage.era === 4) uniforms.uDial.value.set(stage.dial.x/view.width,stage.dial.y/view.height,stage.dial.radius/view.height)
     renderer.render(scene,camera)
   }
 
@@ -199,6 +218,10 @@ export function createGpuEffects(canvas: HTMLCanvasElement, context: WebGL2Rende
       celestial.dispose()
       sculpturalWater.dispose()
       for (const effect of stages) effect.dispose()
+      botanicals.dispose()
+      meadow.dispose()
+      dialDepth.geometry.dispose()
+      dialDepth.material.dispose()
       fearless?.dispose()
       garden?.dispose()
       fireworks?.dispose()

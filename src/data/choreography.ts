@@ -128,7 +128,7 @@ export function materialProgress(pose: ArtPose | null) {
 
 export function artAt(frame: ClockFrame, reduced = false): ArtPose | null {
   if (!reduced && frame.opening !== undefined) {
-    return { index: initialEraIndex, act: 'enter', progress: smooth(.44, .95, frame.opening) }
+    return { index: initialEraIndex, act: 'enter', progress: smooth(.10, .88, frame.opening) }
   }
   if (frame.transit && !reduced) return null
   if (reduced || frame.from === frame.to) {

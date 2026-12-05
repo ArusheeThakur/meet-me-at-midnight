@@ -41,3 +41,8 @@ export function redGust(time:number) {
   const lull = Math.max(0, (noise(time*.125+94.6)-.54)/.46)
   return lull*lull*(.72+.28*noise(time*.58+12.1))
 }
+
+export function meadowBreeze(time: number) {
+  const swell = Math.max(0, (noise(time * .17 + 64.3) - .46) / .54)
+  return (noise(time * .32 + 5.7) - .46) * .43 + swell * swell * .81
+}

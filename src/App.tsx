@@ -151,22 +151,6 @@ function GestureIcon() {
   )
 }
 
-function OpeningTitle() {
-  return (
-    <div className="opening-title" aria-hidden="true">
-      <svg className="opening-title__motifs" viewBox="0 0 960 450" preserveAspectRatio="xMidYMid slice">
-        {[[224,152,2.8],[333,108,1.9],[690,181,2.1],[170,246,1.7],[690,109,1.9],[742,257,2.4],[569,74,1.4]]
-          .map(([x,y,r],index)=><circle key={index} cx={x} cy={y} r={r}
-            style={{'--star-order':index} as CSSProperties}/>)}
-      </svg>
-      <div className="opening-title__text">
-        <p>Time <em>(Taylor's Version)</em></p>
-        <span>{projectSubtitle}</span>
-      </div>
-    </div>
-  )
-}
-
 export default function App() {
   const [selected, select] = useState(initialEraIndex)
   const [motion] = useState(createClockMotion)
@@ -192,17 +176,14 @@ export default function App() {
       }
       page.dataset.opening = 'true'
       const values = {
-        dark: 1 - smooth(.31, .86, opening),
-        progress: opening,
-        brand: smooth(.035, .215, opening) * (1 - smooth(.29, .65, opening)),
-        retreat: smooth(.26, .72, opening),
-        star: smooth(.10, .26, opening) * (1 - smooth(.47, .73, opening)),
-        lines: smooth(.16, .63, opening),
-        engraving: 1 - smooth(.53, .79, opening),
-        ring: smooth(.28, .59, opening),
-        body: smooth(.30, .62, opening),
-        title: smooth(.75, .97, opening),
-        ui: smooth(.62, .92, opening),
+        dark: .43 * (1 - smooth(.012, .23, opening)),
+        star: smooth(.095, .26, opening) * (1 - smooth(.37, .49, opening)),
+        lines: smooth(.12, .48, opening),
+        engraving: 1 - smooth(.44, .63, opening),
+        ring: smooth(.17, .48, opening),
+        body: smooth(.16, .48, opening),
+        title: smooth(.73, .96, opening),
+        ui: .54 + .46 * smooth(.06, .34, opening),
       }
       for (const [name, value] of Object.entries(values)) page.style.setProperty('--opening-' + name, String(value))
     }
@@ -281,7 +262,6 @@ export default function App() {
   return (
     <div className="experience" ref={root} style={initialColors} data-opening={reduced ? undefined : 'true'}>
       <h1 className="sr-only">{projectTitle}</h1>
-      {!reduced&&<OpeningTitle/>}
       <Environment motion={motion} reduced={reduced} ready={artwork} />
       <div className="experience__frame" aria-hidden="true">
         <i /><i /><i /><i />

@@ -1,11 +1,12 @@
 import { BufferGeometry, Float32BufferAttribute, Points, ShaderMaterial, Vector2 } from 'three'
 import { seededRandom } from '../../../data/geometry'
+import { meadowBreeze } from './simulation'
 import { fieldNoise } from './stageFrame'
 import type { StageFrame } from './stageFrame'
 
 const dustVertex = `
   attribute vec4 mote;
-  uniform float uTime,uEra,uForm,uDensity,uImpact,uLeaving;
+  uniform float uTime,uEra,uForm,uDensity,uImpact,uLeaving,uMeadowWind;
   uniform vec2 uPointer;
   varying float vAlpha,vKind,vSeed,vAngle;
   varying vec3 vPigment;
@@ -23,13 +24,17 @@ const dustVertex = `
     float angle=0.,kind=0.;
     vec3 tint=vec3(.94,.79,.43);
     if(uEra==0.) {
-      float side=mod(id,2.)<.5?-1.:1.;
-      x=.50+side*(.22+.35*b)+sway*.085+uPointer.x*.06;
-      y=.10+c*.52+cycle*.10+.07*sin(a*32.+t*.41);
-      radius=3.+b*11.;
-      opacity*=pulse*.76;
-      tint=mix(vec3(.67,.91,.55),vec3(1.,.91,.56),c);
-      kind=mod(id,5.)<.5?1.:0.;
+      bool seed=mod(id,9.)<.5;
+      float depth=.22+c*.78;
+      float warmth=gaussian(b-.25-(1.-c)*.23,.32);
+      float air=sin(a*39.+t*(.44+b*.28));
+      x=fract(b+cycle*(.07+depth*.15))+sway*.087+uPointer.x*.035+uMeadowWind*depth*.086;
+      y=seed ? .07+c*.49+cycle*.38+.034*air : .046+c*.86+cycle*.12+.041*air;
+      radius=seed ? 8.+10.*depth : 2.1+4.2*a+2.2*depth;
+      opacity*=seed ? (.37+.40*warmth) : (.16+.47*warmth+.21*pulse);
+      tint=seed ? vec3(.96,.91,.73) : mix(vec3(.63,.84,.55),vec3(1.,.91,.59),warmth*.67+c*.31);
+      kind=seed ? 5. : mod(id,7.)<.5 ? 1. : 0.;
+      angle=air*.43-uMeadowWind*.75;
     } else if(uEra==2.) {
       x=.025+b*.92+sway*.12+uPointer.x*.024;
       y=.09+pow(c,1.83)*.59+.13*cycle;
@@ -117,7 +122,15 @@ const dustFragment = `
     float core=exp(-r*r*10.0);
     float air=exp(-r*r*4.9)*.41;
     float shape=max(core,air);
-    if(vKind==1.) {
+    if(vKind==5.) {
+      vec2 arc=p-vec2(0.,-.03);
+      float crownAngle=atan(arc.x,-arc.y);
+      float filaments=pow(.5+.5*cos(crownAngle*19.+vSeed*14.),6.)
+        *smoothstep(.12,.30,length(arc))*(1.-smoothstep(.46,.62,length(arc)));
+      float shuttle=gaussian(p.x-.07*p.y,.051)*smoothstep(-.085,.03,p.y)*(1.-smoothstep(.64,.76,p.y));
+      float seed=gaussian(p.x-.047,.11)*gaussian(p.y-.65,.14);
+      shape=(filaments*.88+.25*gaussian(length(arc)-.52,.14))*smoothstep(.08,.29,-p.y)+shuttle*.74+seed*.71;
+    } else if(vKind==1.) {
       float flare=gaussian(p.x,.092)*gaussian(p.y,.57)+gaussian(p.y,.107)*gaussian(p.x,.60);
       shape=core*.61+flare*.47+air*.19;
     } else if(vKind==2.) {
@@ -145,22 +158,24 @@ export function createStageParticles() {
     vertexShader:dustVertex,fragmentShader:dustFragment,depthWrite:false,depthTest:false,transparent:true,
     uniforms:{
       uTime:{value:0},uEra:{value:0},uForm:{value:0},uDensity:{value:1},uImpact:{value:0},
-      uLeaving:{value:0},uPointer:{value:new Vector2()},
+      uLeaving:{value:0},uMeadowWind:{value:0},uPointer:{value:new Vector2()},
     },
   })
   const points = new Points(geometry,material)
   points.renderOrder=3.34
   points.frustumCulled=false
 
-  function paint({era,presence,view,pointer,time,impactAge,leaving}:StageFrame,density:number) {
+  function paint({era,presence,view,pointer,time,impactAge,leaving}:StageFrame,density:number,opening?:number) {
     const limit=budgets[era]??0
-    points.visible=limit>0&&presence>.004
+    const reveal = era===0 && opening!==undefined ? Math.max(.47,presence) : presence
+    points.visible=limit>0&&reveal>.004
     if(!points.visible) return
     geometry.setDrawRange(0,Math.floor(limit*(view.width<550?.68:1)))
     const {uniforms}=material
     uniforms.uTime.value=time
     uniforms.uEra.value=era
-    uniforms.uForm.value=presence
+    uniforms.uForm.value=reveal
+    uniforms.uMeadowWind.value=era===0 ? meadowBreeze(time) : 0
     uniforms.uImpact.value=Math.max(0,1-impactAge*.48)
     uniforms.uLeaving.value=leaving?1:0
     uniforms.uDensity.value=density
