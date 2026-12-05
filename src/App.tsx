@@ -84,6 +84,23 @@ function OpeningEngraving() {
   )
 }
 
+function OpeningAnnouncement() {
+  return (
+    <div className="opening-announcement" aria-hidden="true">
+      <svg className="opening-announcement__ornament" viewBox="0 0 180 22" fill="none">
+        <path d="M4 11h73m26 0h73M9 8l3 3-3 3-3-3Zm162 0 3 3-3 3-3-3Z"
+          pathLength="1" />
+        <path className="opening-announcement__star" d="M90 1q0 10 10 10-10 0-10 10 0-10-10-10 10 0 10-10Z" />
+      </svg>
+      <p className="opening-announcement__name">
+        <span>Time</span>
+        <em>(Taylor's Version)</em>
+      </p>
+      <p className="opening-announcement__subtitle">{projectSubtitle}</p>
+    </div>
+  )
+}
+
 function Flauron({ mirrored = false }: { mirrored?: boolean }) {
   return (
     <svg className="flauron" data-mirror={mirrored} viewBox="0 0 49 14" fill="none" aria-hidden="true">
@@ -175,6 +192,7 @@ export default function App() {
         return
       }
       page.dataset.opening = 'true'
+      const handoff = smooth(.30, .43, opening)
       const values = {
         dark: .43 * (1 - smooth(.012, .23, opening)),
         star: smooth(.095, .26, opening) * (1 - smooth(.37, .49, opening)),
@@ -184,6 +202,14 @@ export default function App() {
         body: smooth(.16, .48, opening),
         title: smooth(.73, .96, opening),
         ui: .54 + .46 * smooth(.06, .34, opening),
+        announcement: (1 - handoff) * smooth(0, .085, opening),
+        'announcement-name': smooth(.025, .185, opening),
+        'announcement-edition': smooth(.065, .23, opening),
+        'announcement-subtitle': smooth(.15, .26, opening),
+        'announcement-ornament': smooth(.015, .22, opening),
+        'announcement-sheen': smooth(.12, .35, opening),
+        'announcement-lift': handoff,
+        header: .22 + .78 * smooth(.28, .485, opening),
       }
       for (const [name, value] of Object.entries(values)) page.style.setProperty('--opening-' + name, String(value))
     }
@@ -263,6 +289,7 @@ export default function App() {
     <div className="experience" ref={root} style={initialColors} data-opening={reduced ? undefined : 'true'}>
       <h1 className="sr-only">{projectTitle}</h1>
       <Environment motion={motion} reduced={reduced} ready={artwork} />
+      {!reduced && <OpeningAnnouncement />}
       <div className="experience__frame" aria-hidden="true">
         <i /><i /><i /><i />
       </div>
